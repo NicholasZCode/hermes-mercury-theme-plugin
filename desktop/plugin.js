@@ -15,12 +15,12 @@ import { createBudgetedLoop } from "@hermes/plugin-sdk";
 // src/starfield.ts
 var lerp = (a, b, t) => a + (b - a) * t;
 function hexRgb(hex) {
-  let h = String(hex || "#8fd3ff").replace("#", "");
+  let h = String(hex || "#0000f2").replace("#", "");
   if (h.length === 3) {
     h = h.split("").map((c) => c + c).join("");
   }
   const n = Number.parseInt(h.slice(0, 6), 16);
-  const v = Number.isFinite(n) ? n : 9425919;
+  const v = Number.isFinite(n) ? n : 242;
   return [v >> 16 & 255, v >> 8 & 255, v & 255];
 }
 function mixHex(a, b, t) {
@@ -1317,10 +1317,10 @@ var BACKDROP_CSS = `
   --portal-surface-elevated: rgba(6, 9, 22, 0.95);
   --portal-surface-floating: rgba(6, 9, 22, 0.96);
   --portal-sidebar-agent-fill: rgba(255, 255, 255, 0.04);
-  --portal-sidebar-agent-fill-open: color-mix(in srgb, var(--sp-accent, #8fd3ff) 14%, rgba(8, 12, 28, 0.76));
+  --portal-sidebar-agent-fill-open: color-mix(in srgb, var(--sp-accent, #0000f2) 14%, rgba(8, 12, 28, 0.76));
   --portal-sidebar-agent-rule: rgba(255, 255, 255, 0.08);
-  --portal-sidebar-agent-rule-open: color-mix(in srgb, var(--sp-accent, #8fd3ff) 72%, transparent);
-  --portal-sidebar-agent-shadow: 0 0 22px -6px color-mix(in srgb, var(--sp-accent, #8fd3ff) 52%, transparent);
+  --portal-sidebar-agent-rule-open: color-mix(in srgb, var(--sp-accent, #0000f2) 72%, transparent);
+  --portal-sidebar-agent-shadow: 0 0 22px -6px color-mix(in srgb, var(--sp-accent, #0000f2) 52%, transparent);
   --portal-sidebar-agent-texture-opacity: 0.12;
 }
 
@@ -1425,13 +1425,13 @@ var BACKDROP_CSS = `
   background: linear-gradient(
     to right,
     transparent,
-    color-mix(in srgb, var(--sp-accent, #8fd3ff) 85%, transparent) 20%,
+    color-mix(in srgb, var(--sp-accent, #0000f2) 85%, transparent) 20%,
     rgba(185, 166, 255, 0.82) 80%,
     transparent
   );
   box-shadow:
-    0 0 14px 1px color-mix(in srgb, var(--sp-accent, #8fd3ff) 55%, transparent),
-    0 0 40px 4px color-mix(in srgb, var(--sp-accent, #8fd3ff) 22%, transparent);
+    0 0 14px 1px color-mix(in srgb, var(--sp-accent, #0000f2) 55%, transparent),
+    0 0 40px 4px color-mix(in srgb, var(--sp-accent, #0000f2) 22%, transparent);
 }
 
 #${INTRO_ID} > .sp-intro-top::after {
@@ -1449,14 +1449,14 @@ var BACKDROP_CSS = `
   background: linear-gradient(
     to right,
     transparent,
-    var(--sp-accent, #8fd3ff) 22%,
+    var(--sp-accent, #0000f2) 22%,
     #ffffff 50%,
     rgba(185, 166, 255, 0.92) 78%,
     transparent
   );
   box-shadow:
-    0 0 18px 2px color-mix(in srgb, var(--sp-accent, #8fd3ff) 66%, transparent),
-    0 0 60px 8px color-mix(in srgb, var(--sp-accent, #8fd3ff) 26%, transparent);
+    0 0 18px 2px color-mix(in srgb, var(--sp-accent, #0000f2) 66%, transparent),
+    0 0 60px 8px color-mix(in srgb, var(--sp-accent, #0000f2) 26%, transparent);
   animation: mercury-sp-intro-line 0.78s cubic-bezier(0.6, 0, 0.2, 1) 0.04s both;
 }
 
@@ -1744,8 +1744,8 @@ function moonAmbience(ms) {
 var NOUS_BLUE_HEX = "#0000f2";
 var QUICKSILVER_HEX = "#dce6f7";
 var SPACE_ACCENTS = [
-  ["Sky", "#8fd3ff"],
   ["Nous Blue", NOUS_BLUE_HEX],
+  ["Sky", "#8fd3ff"],
   ["Violet", "#b9a6ff"],
   ["Amber", "#ffd29a"],
   ["Golden Yellow", "#ffd447"],
