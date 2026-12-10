@@ -8,6 +8,7 @@ import {
   type PluginContext,
   requestTheme,
   setAccentOverride,
+  STATUSBAR_AREAS,
   THEMES_AREA
 } from '@hermes/plugin-sdk'
 import { spaceBackdrop } from './backdrop'
@@ -29,7 +30,7 @@ import {
   PLUGIN_LABEL,
   THEME_NAME
 } from './theme'
-import { SpaceAppearanceCard, SpaceSettingsPage } from './ui'
+import { SpaceAppearanceCard, SpaceSettingsPage, SpaceStatusbarPill } from './ui'
 
 const NON_CHAT_PATH_RE =
   /^\/(settings|command-center|session-import|connections|capabilities|messaging|webhooks|artifacts|cron|inbox|profiles|agents|starmap|design-system)(\/|$)/
@@ -398,6 +399,15 @@ const plugin: HermesPlugin = {
         id: 'appearance-card',
         area: APPEARANCE_AREAS.extra,
         render: () => <SpaceAppearanceCard />
+      })
+    }
+
+    if (STATUSBAR_AREAS && STATUSBAR_AREAS.right) {
+      ctx.register({
+        id: 'moon-pill',
+        area: STATUSBAR_AREAS.right,
+        order: 40,
+        render: () => <SpaceStatusbarPill />
       })
     }
 

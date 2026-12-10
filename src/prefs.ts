@@ -19,6 +19,8 @@ export interface SpacePrefs {
   warpOnActivity: boolean
   /** Play the Aperture shutter intro whenever opening a New Chat. */
   introOnActivate: boolean
+  /** Show the breathing lunar ambience readout pill in the statusbar while Mercury is active. */
+  statusbarMoon: boolean
 }
 
 export const NOUS_BLUE_HEX = '#0000f2'
@@ -56,7 +58,8 @@ export const DEFAULT_PREFS: SpacePrefs = {
   ambienceOverride: false,
   glass: 'balanced',
   warpOnActivity: true,
-  introOnActivate: true
+  introOnActivate: true,
+  statusbarMoon: true
 }
 
 const STORAGE_KEY = 'prefs.v1'
@@ -93,7 +96,8 @@ export function sanitizePrefs(raw: unknown): SpacePrefs {
     ambienceOverride: v.ambienceOverride === true,
     glass: isGlassDepth(v.glass) ? v.glass : DEFAULT_PREFS.glass,
     warpOnActivity: typeof v.warpOnActivity === 'boolean' ? v.warpOnActivity : DEFAULT_PREFS.warpOnActivity,
-    introOnActivate: typeof v.introOnActivate === 'boolean' ? v.introOnActivate : DEFAULT_PREFS.introOnActivate
+    introOnActivate: typeof v.introOnActivate === 'boolean' ? v.introOnActivate : DEFAULT_PREFS.introOnActivate,
+    statusbarMoon: typeof v.statusbarMoon === 'boolean' ? v.statusbarMoon : DEFAULT_PREFS.statusbarMoon
   }
 }
 

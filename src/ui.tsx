@@ -3,6 +3,7 @@ import {
   Badge,
   Button,
   haptic,
+  host,
   requestTheme,
   setAccentOverride,
   Switch,
@@ -298,6 +299,15 @@ function SpaceControls({ showExtended }: { showExtended: boolean }) {
             />
           </div>
 
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+            <span style={{ fontSize: '0.8125rem', color: 'var(--ui-text-secondary)' }}>Statusbar moon pill</span>
+            <Switch
+              aria-label="Show lunar ambience readout in statusbar"
+              checked={prefs.statusbarMoon}
+              onCheckedChange={statusbarMoon => updatePrefs({ statusbarMoon })}
+            />
+          </div>
+
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, paddingTop: 4 }}>
             <Button
               onClick={() => {
@@ -489,5 +499,59 @@ export function SpaceSettingsPage() {
         Drag open sky to orbit · Scroll open sky to zoom deep field · Click for ripple · Double-click to reset · Hold Alt to orbit or zoom anywhere
       </div>
     </div>
+  )
+}
+
+/**
+ * Quiet breathing lunar readout in `STATUSBAR_AREAS.right` while Mercury is active.
+ */
+export function SpaceStatusbarPill() {
+  const prefs = useSpacePrefs()
+  const moon = useLiveMoon()
+  const { active } = useActiveSpaceState()
+
+  if (!active || !prefs.statusbarMoon) return null
+
+  const pctLabel = prefs.ambienceOverride
+    ? `${Math.round(prefs.ambience * 100)}% sky`
+    : `${moon.name} · ${moon.pct}% lit`
+
+  return (
+    <button
+      onClick={() => {
+        haptic?.('tap')
+        host?.navigate?.('/settings')
+      }}
+      style={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: 6,
+        background: 'transparent',
+        border: 0,
+        padding: '0 6px',
+        height: '100%',
+        color: 'var(--ui-text-secondary)',
+        fontFamily: 'inherit',
+        fontSize: '0.6875rem',
+        fontWeight: 300,
+        cursor: 'pointer'
+      }}
+      title="Mercury lunar ambience — click to open Settings"
+      type="button"
+    >
+      <span
+        aria-hidden="true"
+        style={{
+          width: 5,
+          height: 5,
+          borderRadius: '50%',
+          background: 'var(--sp-accent, #0000f2)',
+          boxShadow: '0 0 8px var(--sp-accent, #0000f2)',
+          animation: 'mercury-sp-breathe 3s ease-in-out infinite',
+          flexShrink: 0
+        }}
+      />
+      <span>Mercury · {pctLabel}</span>
+    </button>
   )
 }

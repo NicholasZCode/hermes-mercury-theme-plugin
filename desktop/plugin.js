@@ -2,10 +2,11 @@
 import {
   $accentOverride as $accentOverride2,
   APPEARANCE_AREAS,
-  host,
+  host as host2,
   PALETTE_AREA,
   requestTheme as requestTheme2,
   setAccentOverride as setAccentOverride2,
+  STATUSBAR_AREAS,
   THEMES_AREA
 } from "@hermes/plugin-sdk";
 
@@ -1294,6 +1295,48 @@ var BACKDROP_CSS = `
   --ui-editor-surface-background: var(--ui-bg-chrome);
 }
 
+/* Pure Mercury Space typography & geometry (ported directly from MERCURY/shell/theme/space.css):
+   - Replaces Portal's condensed Oswald 32px wordmark & display headings with Sora 200-400
+   - 12px uppercase .34em celestial tracking on the top-left wordmark ("CHATS")
+   - Sora ExtraLight 200 on "Welcome back." and Light 300 on UI rows & prose
+   - 24px pill smoked-glass command bar with cosmic ambient halo, 12px agent cards, 9px rows */
+:root[${ROOT_ATTR}][data-shell='portal'] {
+  --portal-font-display: var(--dt-font-chosen, 'Sora'), var(--dt-font-sans);
+  --portal-font-body: var(--dt-font-chosen, 'Sora'), var(--dt-font-sans);
+  --portal-weight-display: 200;
+  --portal-weight-light: 300;
+  --portal-weight-regular: 300;
+  --portal-weight-medium: 400;
+  --portal-weight-semibold: 500;
+  --font-weight-normal: 300;
+  --font-weight-medium: 400;
+  --portal-tracking-display: 0.015em;
+  --portal-tracking-title: 0.01em;
+  --portal-tracking-overview: 0.01em;
+  --portal-tracking-caption: 0.22em;
+  --portal-type-caption-size: 0.65rem;
+  --portal-type-display-xl-size: 1.85rem;
+  --portal-sidebar-wordmark-size: 0.75rem;
+  --portal-sidebar-wordmark-line: 1rem;
+  --portal-sidebar-wordmark-tracking: 0.34em;
+  --portal-sidebar-row-weight: 300;
+  --portal-sidebar-action-weight: 400;
+
+  --portal-radius-composer: 24px;
+  --portal-radius-composer-control: 999px;
+  --portal-radius-chip: 999px;
+  --portal-radius-control: 9px;
+  --portal-radius-surface: 9px;
+  --portal-radius-card: 12px;
+  --portal-radius-floating: 14px;
+  --portal-radius-panel: 16px;
+}
+
+:root[${ROOT_ATTR}][data-shell='portal'] .portal-sidebar-wordmark {
+  font-weight: 400;
+  text-transform: uppercase;
+}
+
 /* Redesigned Portal shell: clear built-in static artwork & opaque navy canvas so the live 3D sky sphere shines through. */
 :root.dark[${ROOT_ATTR}][data-shell='portal'] {
   --artwork-paint: linear-gradient(transparent);
@@ -1308,7 +1351,10 @@ var BACKDROP_CSS = `
   --portal-sidebar-panel-background: color-mix(in srgb, #03050e var(--sp-panel-keep, 58%), transparent);
   --portal-page-sidebar-background: color-mix(in srgb, #03050e var(--sp-panel-keep, 58%), transparent);
   --portal-rail-fill: color-mix(in srgb, #02030a 46%, transparent);
-  --portal-composer-fill: color-mix(in srgb, #070b1c 84%, transparent);
+  --portal-composer-fill: color-mix(in srgb, #060916 74%, transparent);
+  --portal-shadow-composer:
+    0 24px 70px rgba(0, 0, 0, 0.52),
+    0 0 90px color-mix(in srgb, var(--sp-accent, #0000f2) 13%, transparent);
   --portal-surface-chrome: color-mix(in srgb, #0a1026 68%, transparent);
   --portal-surface-card: color-mix(in srgb, #080d20 var(--sp-card-keep, 68%), transparent);
   --portal-settings-card: color-mix(in srgb, #080d20 var(--sp-card-keep, 68%), transparent);
@@ -1322,6 +1368,71 @@ var BACKDROP_CSS = `
   --portal-sidebar-agent-rule-open: color-mix(in srgb, var(--sp-accent, #0000f2) 72%, transparent);
   --portal-sidebar-agent-shadow: 0 0 22px -6px color-mix(in srgb, var(--sp-accent, #0000f2) 52%, transparent);
   --portal-sidebar-agent-texture-opacity: 0.12;
+}
+
+:root.dark[${ROOT_ATTR}][data-shell='portal'] .portal-sidebar-wordmark {
+  color: rgba(236, 240, 250, 0.92);
+}
+
+/* Mercury's signature glowing 1px vertical sidebar seam on hover (space.css:58-60). */
+:root.dark[${ROOT_ATTR}][data-shell='portal'] .portal-sidebar::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  width: 1px;
+  opacity: 0.28;
+  pointer-events: none;
+  transition: opacity 240ms ease;
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    color-mix(in srgb, var(--sp-accent, #0000f2) 78%, transparent) 20%,
+    rgba(185, 166, 255, 0.72) 80%,
+    transparent
+  );
+  box-shadow: 0 0 12px 1px color-mix(in srgb, var(--sp-accent, #0000f2) 40%, transparent);
+}
+:root.dark[${ROOT_ATTR}][data-shell='portal'] .portal-sidebar:hover::after {
+  opacity: 0.95;
+}
+
+/* Replace Portal's red-yellow bottom spectrum strip on the command bar with Mercury's cosmic accent-to-violet glow. */
+:root.dark[${ROOT_ATTR}][data-shell='portal'] .portal-composer-edge {
+  height: 1px;
+  background: linear-gradient(
+    to right,
+    transparent,
+    color-mix(in srgb, var(--sp-accent, #0000f2) 82%, transparent) 22%,
+    rgba(185, 166, 255, 0.78) 78%,
+    transparent
+  );
+  box-shadow: 0 0 12px 1px color-mix(in srgb, var(--sp-accent, #0000f2) 38%, transparent);
+}
+
+/* Deep-space legibility halo behind New Chat greeting over bright stars (space.css:215). */
+:root.dark[${ROOT_ATTR}][data-shell='portal'] .discovery-welcome-heading {
+  text-shadow: 0 2px 30px rgba(0, 0, 0, 0.85);
+}
+
+/* Mercury's accent-tinted frosted glass user bubbles (space.css:225). */
+:root.dark[${ROOT_ATTR}] .composer-human-message,
+:root.dark[${ROOT_ATTR}][data-shell='portal'] .composer-human-message {
+  border-radius: 18px 18px 6px 18px;
+  border-color: color-mix(in srgb, var(--sp-accent, #0000f2) 26%, rgba(255, 255, 255, 0.08));
+  background-color: color-mix(in srgb, var(--sp-accent, #0000f2) 12%, rgba(6, 9, 22, 0.56));
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  padding: 0.55rem 0.9rem;
+}
+:root.dark[${ROOT_ATTR}][data-shell='portal'] .composer-human-message:hover {
+  border-color: color-mix(in srgb, var(--sp-accent, #0000f2) 44%, rgba(255, 255, 255, 0.14));
+}
+
+@keyframes mercury-sp-breathe {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 1; }
 }
 
 :root:not(.dark)[${ROOT_ATTR}][data-shell='portal'] {
@@ -1772,7 +1883,8 @@ var DEFAULT_PREFS = {
   ambienceOverride: false,
   glass: "balanced",
   warpOnActivity: true,
-  introOnActivate: true
+  introOnActivate: true,
+  statusbarMoon: true
 };
 var STORAGE_KEY = "prefs.v1";
 var clamp = (value, [min, max], fallback) => typeof value === "number" && Number.isFinite(value) ? Math.min(max, Math.max(min, Math.round(value * 100) / 100)) : fallback;
@@ -1793,7 +1905,8 @@ function sanitizePrefs(raw) {
     ambienceOverride: v.ambienceOverride === true,
     glass: isGlassDepth(v.glass) ? v.glass : DEFAULT_PREFS.glass,
     warpOnActivity: typeof v.warpOnActivity === "boolean" ? v.warpOnActivity : DEFAULT_PREFS.warpOnActivity,
-    introOnActivate: typeof v.introOnActivate === "boolean" ? v.introOnActivate : DEFAULT_PREFS.introOnActivate
+    introOnActivate: typeof v.introOnActivate === "boolean" ? v.introOnActivate : DEFAULT_PREFS.introOnActivate,
+    statusbarMoon: typeof v.statusbarMoon === "boolean" ? v.statusbarMoon : DEFAULT_PREFS.statusbarMoon
   };
 }
 var currentPrefs = { ...DEFAULT_PREFS };
@@ -1847,6 +1960,7 @@ import {
   Badge,
   Button,
   haptic,
+  host,
   requestTheme,
   setAccentOverride,
   Switch,
@@ -2105,6 +2219,17 @@ function SpaceControls({ showExtended }) {
           }
         )
       ] }),
+      /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }, children: [
+        /* @__PURE__ */ jsx("span", { style: { fontSize: "0.8125rem", color: "var(--ui-text-secondary)" }, children: "Statusbar moon pill" }),
+        /* @__PURE__ */ jsx(
+          Switch,
+          {
+            "aria-label": "Show lunar ambience readout in statusbar",
+            checked: prefs.statusbarMoon,
+            onCheckedChange: (statusbarMoon) => updatePrefs({ statusbarMoon })
+          }
+        )
+      ] }),
       /* @__PURE__ */ jsxs("div", { style: { display: "flex", flexWrap: "wrap", gap: 8, paddingTop: 4 }, children: [
         /* @__PURE__ */ jsx(
           Button,
@@ -2298,6 +2423,59 @@ function SpaceSettingsPage() {
     }
   );
 }
+function SpaceStatusbarPill() {
+  const prefs = useSpacePrefs();
+  const moon = useLiveMoon();
+  const { active } = useActiveSpaceState();
+  if (!active || !prefs.statusbarMoon) return null;
+  const pctLabel = prefs.ambienceOverride ? `${Math.round(prefs.ambience * 100)}% sky` : `${moon.name} \xB7 ${moon.pct}% lit`;
+  return /* @__PURE__ */ jsxs(
+    "button",
+    {
+      onClick: () => {
+        haptic?.("tap");
+        host?.navigate?.("/settings");
+      },
+      style: {
+        display: "inline-flex",
+        alignItems: "center",
+        gap: 6,
+        background: "transparent",
+        border: 0,
+        padding: "0 6px",
+        height: "100%",
+        color: "var(--ui-text-secondary)",
+        fontFamily: "inherit",
+        fontSize: "0.6875rem",
+        fontWeight: 300,
+        cursor: "pointer"
+      },
+      title: "Mercury lunar ambience \u2014 click to open Settings",
+      type: "button",
+      children: [
+        /* @__PURE__ */ jsx(
+          "span",
+          {
+            "aria-hidden": "true",
+            style: {
+              width: 5,
+              height: 5,
+              borderRadius: "50%",
+              background: "var(--sp-accent, #0000f2)",
+              boxShadow: "0 0 8px var(--sp-accent, #0000f2)",
+              animation: "mercury-sp-breathe 3s ease-in-out infinite",
+              flexShrink: 0
+            }
+          }
+        ),
+        /* @__PURE__ */ jsxs("span", { children: [
+          "Mercury \xB7 ",
+          pctLabel
+        ] })
+      ]
+    }
+  );
+}
 
 // src/plugin.tsx
 import { jsx as jsx2 } from "react/jsx-runtime";
@@ -2332,12 +2510,12 @@ function startBackdropSync(ctx) {
   const root = document.documentElement;
   const cleanups = [];
   let rafId = 0;
-  let prevBusy = Boolean(host?.state?.busy?.get?.());
-  let lastStoredSessionId = host?.state?.focusedStoredSessionId?.get?.() ?? null;
+  let prevBusy = Boolean(host2?.state?.busy?.get?.());
+  let lastStoredSessionId = host2?.state?.focusedStoredSessionId?.get?.() ?? null;
   const bootQuietUntil = Date.now() + BOOT_QUIET_MS;
   const isActive = () => isSpaceThemeName(root.dataset.hermesTheme);
   const handleStoredSessionTransition = () => {
-    const nextStoredId = host?.state?.focusedStoredSessionId?.get?.() ?? null;
+    const nextStoredId = host2?.state?.focusedStoredSessionId?.get?.() ?? null;
     const prevStoredId = lastStoredSessionId;
     lastStoredSessionId = nextStoredId;
     if (shouldPlayApertureOnSessionTransition({
@@ -2346,7 +2524,7 @@ function startBackdropSync(ctx) {
       prevStoredId,
       nextStoredId,
       pathname: currentHashPathname(),
-      busy: Boolean(host?.state?.busy?.get?.()),
+      busy: Boolean(host2?.state?.busy?.get?.()),
       now: Date.now(),
       bootQuietUntil
     })) {
@@ -2365,7 +2543,7 @@ function startBackdropSync(ctx) {
     const override = $accentOverride2?.get?.() ?? null;
     const suffix = extractThemeAccentSuffix(painted);
     const effectiveAccent = override || suffix || prefs.accent;
-    const compact = Boolean(host?.state?.viewport?.get?.()?.narrow);
+    const compact = Boolean(host2?.state?.viewport?.get?.()?.narrow);
     spaceBackdrop.show({
       prefs,
       ambience: resolveAmbience(prefs),
@@ -2381,7 +2559,7 @@ function startBackdropSync(ctx) {
   const syncActivity = () => {
     const prefs = getPrefs();
     const active = isActive();
-    const busy = Boolean(host?.state?.busy?.get?.());
+    const busy = Boolean(host2?.state?.busy?.get?.());
     const started = busy && !prevBusy;
     prevBusy = busy;
     if (active && prefs.warpOnActivity && started) {
@@ -2402,14 +2580,14 @@ function startBackdropSync(ctx) {
   if ($accentOverride2?.subscribe) {
     cleanups.push($accentOverride2.subscribe(scheduleSync));
   }
-  if (host?.state?.viewport?.subscribe) {
-    cleanups.push(host.state.viewport.subscribe(scheduleSync));
+  if (host2?.state?.viewport?.subscribe) {
+    cleanups.push(host2.state.viewport.subscribe(scheduleSync));
   }
-  if (host?.state?.busy?.subscribe) {
-    cleanups.push(host.state.busy.subscribe(syncActivity));
+  if (host2?.state?.busy?.subscribe) {
+    cleanups.push(host2.state.busy.subscribe(syncActivity));
   }
-  if (host?.state?.focusedStoredSessionId?.subscribe) {
-    cleanups.push(host.state.focusedStoredSessionId.subscribe(handleStoredSessionTransition));
+  if (host2?.state?.focusedStoredSessionId?.subscribe) {
+    cleanups.push(host2.state.focusedStoredSessionId.subscribe(handleStoredSessionTransition));
   }
   if (typeof window !== "undefined") {
     const onExplicitNewSession = () => {
@@ -2525,7 +2703,7 @@ function buildPaletteCommands() {
         if (typeof document !== "undefined" && isSpaceThemeName(document.documentElement.dataset.hermesTheme)) {
           requestTheme2(THEME_NAME);
         }
-        host?.notify?.({
+        host2?.notify?.({
           kind: "info",
           title: PLUGIN_LABEL,
           message: `Accent: ${name}`,
@@ -2542,7 +2720,7 @@ function buildPaletteCommands() {
         const idx = GLASS_LEVELS.findIndex(([id]) => id === current);
         const [nextId, label] = GLASS_LEVELS[(idx + 1) % GLASS_LEVELS.length];
         updatePrefs({ glass: nextId });
-        host?.notify?.({
+        host2?.notify?.({
           kind: "info",
           title: PLUGIN_LABEL,
           message: `Glass: ${label}`,
@@ -2560,7 +2738,7 @@ function buildPaletteCommands() {
         updatePrefs(
           nextOverride ? { ambienceOverride: true, ambience: moonAmbience(Date.now()) } : { ambienceOverride: false }
         );
-        host?.notify?.({
+        host2?.notify?.({
           kind: "info",
           title: PLUGIN_LABEL,
           message: nextOverride ? "Manual sky ambience enabled" : "Following live moon illumination",
@@ -2606,6 +2784,14 @@ var plugin = {
         id: "appearance-card",
         area: APPEARANCE_AREAS.extra,
         render: () => /* @__PURE__ */ jsx2(SpaceAppearanceCard, {})
+      });
+    }
+    if (STATUSBAR_AREAS && STATUSBAR_AREAS.right) {
+      ctx.register({
+        id: "moon-pill",
+        area: STATUSBAR_AREAS.right,
+        order: 40,
+        render: () => /* @__PURE__ */ jsx2(SpaceStatusbarPill, {})
       });
     }
     if (typeof ctx.registerSettingsPage === "function") {

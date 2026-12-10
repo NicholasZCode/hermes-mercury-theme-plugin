@@ -74,6 +74,48 @@ const BACKDROP_CSS = `
   --ui-editor-surface-background: var(--ui-bg-chrome);
 }
 
+/* Pure Mercury Space typography & geometry (ported directly from MERCURY/shell/theme/space.css):
+   - Replaces Portal's condensed Oswald 32px wordmark & display headings with Sora 200-400
+   - 12px uppercase .34em celestial tracking on the top-left wordmark ("CHATS")
+   - Sora ExtraLight 200 on "Welcome back." and Light 300 on UI rows & prose
+   - 24px pill smoked-glass command bar with cosmic ambient halo, 12px agent cards, 9px rows */
+:root[${ROOT_ATTR}][data-shell='portal'] {
+  --portal-font-display: var(--dt-font-chosen, 'Sora'), var(--dt-font-sans);
+  --portal-font-body: var(--dt-font-chosen, 'Sora'), var(--dt-font-sans);
+  --portal-weight-display: 200;
+  --portal-weight-light: 300;
+  --portal-weight-regular: 300;
+  --portal-weight-medium: 400;
+  --portal-weight-semibold: 500;
+  --font-weight-normal: 300;
+  --font-weight-medium: 400;
+  --portal-tracking-display: 0.015em;
+  --portal-tracking-title: 0.01em;
+  --portal-tracking-overview: 0.01em;
+  --portal-tracking-caption: 0.22em;
+  --portal-type-caption-size: 0.65rem;
+  --portal-type-display-xl-size: 1.85rem;
+  --portal-sidebar-wordmark-size: 0.75rem;
+  --portal-sidebar-wordmark-line: 1rem;
+  --portal-sidebar-wordmark-tracking: 0.34em;
+  --portal-sidebar-row-weight: 300;
+  --portal-sidebar-action-weight: 400;
+
+  --portal-radius-composer: 24px;
+  --portal-radius-composer-control: 999px;
+  --portal-radius-chip: 999px;
+  --portal-radius-control: 9px;
+  --portal-radius-surface: 9px;
+  --portal-radius-card: 12px;
+  --portal-radius-floating: 14px;
+  --portal-radius-panel: 16px;
+}
+
+:root[${ROOT_ATTR}][data-shell='portal'] .portal-sidebar-wordmark {
+  font-weight: 400;
+  text-transform: uppercase;
+}
+
 /* Redesigned Portal shell: clear built-in static artwork & opaque navy canvas so the live 3D sky sphere shines through. */
 :root.dark[${ROOT_ATTR}][data-shell='portal'] {
   --artwork-paint: linear-gradient(transparent);
@@ -88,7 +130,10 @@ const BACKDROP_CSS = `
   --portal-sidebar-panel-background: color-mix(in srgb, #03050e var(--sp-panel-keep, 58%), transparent);
   --portal-page-sidebar-background: color-mix(in srgb, #03050e var(--sp-panel-keep, 58%), transparent);
   --portal-rail-fill: color-mix(in srgb, #02030a 46%, transparent);
-  --portal-composer-fill: color-mix(in srgb, #070b1c 84%, transparent);
+  --portal-composer-fill: color-mix(in srgb, #060916 74%, transparent);
+  --portal-shadow-composer:
+    0 24px 70px rgba(0, 0, 0, 0.52),
+    0 0 90px color-mix(in srgb, var(--sp-accent, #0000f2) 13%, transparent);
   --portal-surface-chrome: color-mix(in srgb, #0a1026 68%, transparent);
   --portal-surface-card: color-mix(in srgb, #080d20 var(--sp-card-keep, 68%), transparent);
   --portal-settings-card: color-mix(in srgb, #080d20 var(--sp-card-keep, 68%), transparent);
@@ -102,6 +147,71 @@ const BACKDROP_CSS = `
   --portal-sidebar-agent-rule-open: color-mix(in srgb, var(--sp-accent, #0000f2) 72%, transparent);
   --portal-sidebar-agent-shadow: 0 0 22px -6px color-mix(in srgb, var(--sp-accent, #0000f2) 52%, transparent);
   --portal-sidebar-agent-texture-opacity: 0.12;
+}
+
+:root.dark[${ROOT_ATTR}][data-shell='portal'] .portal-sidebar-wordmark {
+  color: rgba(236, 240, 250, 0.92);
+}
+
+/* Mercury's signature glowing 1px vertical sidebar seam on hover (space.css:58-60). */
+:root.dark[${ROOT_ATTR}][data-shell='portal'] .portal-sidebar::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  width: 1px;
+  opacity: 0.28;
+  pointer-events: none;
+  transition: opacity 240ms ease;
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    color-mix(in srgb, var(--sp-accent, #0000f2) 78%, transparent) 20%,
+    rgba(185, 166, 255, 0.72) 80%,
+    transparent
+  );
+  box-shadow: 0 0 12px 1px color-mix(in srgb, var(--sp-accent, #0000f2) 40%, transparent);
+}
+:root.dark[${ROOT_ATTR}][data-shell='portal'] .portal-sidebar:hover::after {
+  opacity: 0.95;
+}
+
+/* Replace Portal's red-yellow bottom spectrum strip on the command bar with Mercury's cosmic accent-to-violet glow. */
+:root.dark[${ROOT_ATTR}][data-shell='portal'] .portal-composer-edge {
+  height: 1px;
+  background: linear-gradient(
+    to right,
+    transparent,
+    color-mix(in srgb, var(--sp-accent, #0000f2) 82%, transparent) 22%,
+    rgba(185, 166, 255, 0.78) 78%,
+    transparent
+  );
+  box-shadow: 0 0 12px 1px color-mix(in srgb, var(--sp-accent, #0000f2) 38%, transparent);
+}
+
+/* Deep-space legibility halo behind New Chat greeting over bright stars (space.css:215). */
+:root.dark[${ROOT_ATTR}][data-shell='portal'] .discovery-welcome-heading {
+  text-shadow: 0 2px 30px rgba(0, 0, 0, 0.85);
+}
+
+/* Mercury's accent-tinted frosted glass user bubbles (space.css:225). */
+:root.dark[${ROOT_ATTR}] .composer-human-message,
+:root.dark[${ROOT_ATTR}][data-shell='portal'] .composer-human-message {
+  border-radius: 18px 18px 6px 18px;
+  border-color: color-mix(in srgb, var(--sp-accent, #0000f2) 26%, rgba(255, 255, 255, 0.08));
+  background-color: color-mix(in srgb, var(--sp-accent, #0000f2) 12%, rgba(6, 9, 22, 0.56));
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  padding: 0.55rem 0.9rem;
+}
+:root.dark[${ROOT_ATTR}][data-shell='portal'] .composer-human-message:hover {
+  border-color: color-mix(in srgb, var(--sp-accent, #0000f2) 44%, rgba(255, 255, 255, 0.14));
+}
+
+@keyframes mercury-sp-breathe {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 1; }
 }
 
 :root:not(.dark)[${ROOT_ATTR}][data-shell='portal'] {
