@@ -255,6 +255,45 @@ test('built desktop/plugin.js bundle only imports allowed SDK specifiers and reg
   assert.equal(settingsPages.length, 1)
   assert.equal(settingsPages[0]!.title, 'Mercury')
 
+  // Verify Aperture fires ONLY on genuine new-chat creation (never on boot or Market -> Chats roundtrip)
+  const checkAperture = mod.shouldPlayApertureOnSessionTransition as (p: {
+    active: boolean
+    introEnabled: boolean
+    prevStoredId: string | null
+    nextStoredId: string | null
+    pathname: string
+    busy: boolean
+    now: number
+    bootQuietUntil: number
+  }) => boolean
+
+  const base = {
+    active: true,
+    introEnabled: true,
+    prevStoredId: 'local-123' as string | null,
+    nextStoredId: null as string | null,
+    pathname: '/',
+    busy: false,
+    now: 5000,
+    bootQuietUntil: 1200
+  }
+
+  // Genuine transition from existing chat -> new blank chat draft
+  assert.equal(checkAperture(base), true)
+  // Cold startup onto blank draft (null -> null)
+  assert.equal(checkAperture({ ...base, prevStoredId: null, nextStoredId: null }), false)
+  // Cold startup hydration flicker inside quiet window
+  assert.equal(checkAperture({ ...base, now: 800, bootQuietUntil: 1200 }), false)
+  // Returning from Hermes Market / Settings to an already-open blank draft (null -> null)
+  assert.equal(checkAperture({ ...base, prevStoredId: null, nextStoredId: null, pathname: '/' }), false)
+  // Returning from Hermes Market / Settings to an existing chat ('local-123' -> 'local-123')
+  assert.equal(checkAperture({ ...base, prevStoredId: 'local-123', nextStoredId: 'local-123' }), false)
+  // Non-chat route (/capabilities = Hermes Market, /settings = Settings)
+  assert.equal(checkAperture({ ...base, pathname: '/capabilities' }), false)
+  assert.equal(checkAperture({ ...base, pathname: '/settings' }), false)
+  // Switching between two existing chats
+  assert.equal(checkAperture({ ...base, prevStoredId: 'local-123', nextStoredId: 'local-456' }), false)
+
   // Execute every palette command cleanly and verify accent cycle re-registers theme
   for (const cmd of registered.filter(c => c.area === 'palette')) {
     ;(cmd.data as { run: () => void }).run()

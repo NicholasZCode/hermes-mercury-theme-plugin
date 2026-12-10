@@ -27,8 +27,8 @@
   - Defaults to **Nous Blue** (`#0000f2`) on first start, with live switching between **Nous Blue** (`#0000f2`), **Sky** (`#8fd3ff`), **Violet** (`#b9a6ff`), **Amber** (`#ffd29a`), **Golden Yellow** (`#ffd447`), **Mint** (`#9effd8`), **Neon Green** (`#39ff14`), **Scarlet Red** (`#d61118`), and moonlight **Quicksilver** (`#dce6f7`), or Hermes Desktop's built-in Accent Picker.
   - Also tints the command-bar **Send / Voice CTA** button to match your chosen accent with automatic contrast ink.
   - Three smoked-glass readability presets (**Clear**, **Balanced**, **Deep**) plus an automatic high-contrast observatory frost veil if Hermes is switched to Light mode.
-- **Aperture Shutter Intro on New Chats**
-  - Three-beat Aperture beam split (horizontal accent laser → parting black shutters onto the decompressing 3D starfield → smooth UI fade-in) whenever you open a **New Chat**, without blocking keyboard input (`prefers-reduced-motion` aware, toggleable in Settings).
+- **Aperture Shutter Intro on New Chat Creation**
+  - Three-beat Aperture beam split (horizontal accent laser → parting black shutters onto the decompressing 3D starfield → smooth UI fade-in) strictly when **creating a New Chat** (never on app startup or when switching back from Hermes Market / Settings), without blocking keyboard input (`prefers-reduced-motion` aware, toggleable in Settings).
 - **Companion CLI / TUI Skin**
   - Includes [`skins/mercury.yaml`](skins/mercury.yaml) for matching terminal colors.
 
