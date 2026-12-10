@@ -571,11 +571,15 @@ export class Starfield {
     }
   }
 
-  /** Dive forward when a message is sent: warp burst + zoom step into deep space. */
+  /** Dive forward when a message is sent: brief warp streak burst that smoothly settles back to calm stars. */
   dive(): void {
     if (this.o.still) return
     this.warp = 1
-    this.zt = Math.min(this.ZMAX, this.zt + 1.1)
+    this.cruising = false
+    // Gentle forward step without runaway magnification across long conversations.
+    if (this.zt < 1.8) {
+      this.zt = Math.min(1.8, this.zt + 0.32)
+    }
     this.anchor = null
   }
 
@@ -891,11 +895,17 @@ export class Starfield {
       return [X + ox, Y + oy]
     }
 
-    this.warp = this.cruising ? Math.min(1, this.warp + dt * 1.4) : Math.max(0, this.warp - dt * 0.75)
+    this.warp = this.cruising ? Math.min(1, this.warp + dt * 1.4) : Math.max(0, this.warp - dt * 1.15)
     const warp = this.warp * this.warp
     const sizeScale = Math.max(0.6, Math.min(2.4, 1 + 0.18 * this.z))
     const near: Array<[number, number, number]> = []
     const star = this.spr.star
+
+    // Batch warp streaks into 3 intensity buckets (3 stroke() calls total instead of thousands)
+    // to keep main-thread & GPU command buffers effortless during React streaming.
+    const warping = warp > 0.015
+    const warpBuckets: [number[], number[], number[]] = [[], [], []]
+    const warpL = warp * 0.2
 
     // Primary sky sphere
     for (const s of this.stars) {
@@ -907,14 +917,9 @@ export class Starfield {
       if (X < -30 || X > w + 30 || Y < -30 || Y > h + 30) continue
       ;[X, Y] = push(X, Y)
       const a = Math.min(1, s.a * (0.62 + 0.38 * Math.sin(t * s.ts + s.tw)) * look.starLift)
-      if (warp > 0.02) {
-        const L = warp * 0.22
-        g.strokeStyle = `rgba(${s.c},${a})`
-        g.lineWidth = Math.max(0.6, s.r * 0.8)
-        g.beginPath()
-        g.moveTo(X, Y)
-        g.lineTo(X + (X - W2) * L, Y + (Y - H2) * L)
-        g.stroke()
+      if (warping) {
+        const bIdx = a > 0.7 ? 2 : a > 0.4 ? 1 : 0
+        warpBuckets[bIdx]!.push(X, Y, X + (X - W2) * warpL, Y + (Y - H2) * warpL)
         continue
       }
       const q = s.r * sizeScale
@@ -937,6 +942,23 @@ export class Starfield {
         const ddy = Y - hv.y
         const d2 = ddx * ddx + ddy * ddy
         if (d2 < 25600) near.push([X, Y, Math.sqrt(d2)])
+      }
+    }
+
+    if (warping) {
+      const alphas = [0.28, 0.56, 0.88] as const
+      const widths = [0.8, 1.05, 1.35] as const
+      for (let b = 0; b < 3; b++) {
+        const pts = warpBuckets[b]!
+        if (!pts.length) continue
+        g.strokeStyle = `rgba(225,236,255,${alphas[b]})`
+        g.lineWidth = widths[b]!
+        g.beginPath()
+        for (let i = 0; i < pts.length; i += 4) {
+          g.moveTo(pts[i]!, pts[i + 1]!)
+          g.lineTo(pts[i + 2]!, pts[i + 3]!)
+        }
+        g.stroke()
       }
     }
 

@@ -418,11 +418,14 @@ var Starfield = class {
       this.draw(performance.now());
     }
   }
-  /** Dive forward when a message is sent: warp burst + zoom step into deep space. */
+  /** Dive forward when a message is sent: brief warp streak burst that smoothly settles back to calm stars. */
   dive() {
     if (this.o.still) return;
     this.warp = 1;
-    this.zt = Math.min(this.ZMAX, this.zt + 1.1);
+    this.cruising = false;
+    if (this.zt < 1.8) {
+      this.zt = Math.min(1.8, this.zt + 0.32);
+    }
     this.anchor = null;
   }
   /** Hold smooth warp cruise while awaiting an agent response or loading. */
@@ -710,11 +713,14 @@ var Starfield = class {
       }
       return [X + ox, Y + oy];
     };
-    this.warp = this.cruising ? Math.min(1, this.warp + dt * 1.4) : Math.max(0, this.warp - dt * 0.75);
+    this.warp = this.cruising ? Math.min(1, this.warp + dt * 1.4) : Math.max(0, this.warp - dt * 1.15);
     const warp = this.warp * this.warp;
     const sizeScale = Math.max(0.6, Math.min(2.4, 1 + 0.18 * this.z));
     const near = [];
     const star = this.spr.star;
+    const warping = warp > 0.015;
+    const warpBuckets = [[], [], []];
+    const warpL = warp * 0.2;
     for (const s of this.stars) {
       const cz = s.x * fx + s.y * fy + s.z * fz;
       if (cz < -0.3) continue;
@@ -724,14 +730,9 @@ var Starfield = class {
       if (X < -30 || X > w + 30 || Y < -30 || Y > h + 30) continue;
       [X, Y] = push(X, Y);
       const a = Math.min(1, s.a * (0.62 + 0.38 * Math.sin(t * s.ts + s.tw)) * look.starLift);
-      if (warp > 0.02) {
-        const L = warp * 0.22;
-        g.strokeStyle = `rgba(${s.c},${a})`;
-        g.lineWidth = Math.max(0.6, s.r * 0.8);
-        g.beginPath();
-        g.moveTo(X, Y);
-        g.lineTo(X + (X - W2) * L, Y + (Y - H2) * L);
-        g.stroke();
+      if (warping) {
+        const bIdx = a > 0.7 ? 2 : a > 0.4 ? 1 : 0;
+        warpBuckets[bIdx].push(X, Y, X + (X - W2) * warpL, Y + (Y - H2) * warpL);
         continue;
       }
       const q = s.r * sizeScale;
@@ -754,6 +755,22 @@ var Starfield = class {
         const ddy = Y - hv.y;
         const d2 = ddx * ddx + ddy * ddy;
         if (d2 < 25600) near.push([X, Y, Math.sqrt(d2)]);
+      }
+    }
+    if (warping) {
+      const alphas = [0.28, 0.56, 0.88];
+      const widths = [0.8, 1.05, 1.35];
+      for (let b = 0; b < 3; b++) {
+        const pts = warpBuckets[b];
+        if (!pts.length) continue;
+        g.strokeStyle = `rgba(225,236,255,${alphas[b]})`;
+        g.lineWidth = widths[b];
+        g.beginPath();
+        for (let i = 0; i < pts.length; i += 4) {
+          g.moveTo(pts[i], pts[i + 1]);
+          g.lineTo(pts[i + 2], pts[i + 3]);
+        }
+        g.stroke();
       }
     }
     this.deepField(g, { w, h, W2, H2, F, t, maxDim, fx, fy, fz, rx, ry, rz, ux, uy, uz, push });
@@ -998,8 +1015,8 @@ var BACKDROP_CSS = `
   background: transparent !important;
 }
 
-:root[${ROOT_ATTR}] [data-contrib-shell],
-:root[${ROOT_ATTR}] :has([data-contrib-shell]) {
+:root[${ROOT_ATTR}] body > div,
+:root[${ROOT_ATTR}] [data-contrib-shell] {
   background-color: transparent !important;
 }
 
@@ -1965,11 +1982,11 @@ function SpaceControls({ showExtended }) {
         }
       ),
       /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }, children: [
-        /* @__PURE__ */ jsx("span", { style: { fontSize: "0.8125rem", color: "var(--ui-text-secondary)" }, children: "Warp on send & load" }),
+        /* @__PURE__ */ jsx("span", { style: { fontSize: "0.8125rem", color: "var(--ui-text-secondary)" }, children: "Dive on message send" }),
         /* @__PURE__ */ jsx(
           Switch,
           {
-            "aria-label": "Warp on send and load",
+            "aria-label": "Dive on message send",
             checked: prefs.warpOnActivity,
             onCheckedChange: (warpOnActivity) => updatePrefs({ warpOnActivity })
           }
@@ -2182,7 +2199,6 @@ function SpaceSettingsPage() {
 
 // src/plugin.tsx
 import { jsx as jsx2 } from "react/jsx-runtime";
-var WARP_AFTER_MS = 120;
 function startBackdropSync(ctx) {
   if (typeof document === "undefined") return () => {
   };
@@ -2190,16 +2206,11 @@ function startBackdropSync(ctx) {
   const cleanups = [];
   let rafId = 0;
   let prevBusy = Boolean(host?.state?.busy?.get?.());
-  let clearWarpTimer = null;
   const isActive = () => isSpaceThemeName(root.dataset.hermesTheme);
   const syncBackdrop = () => {
     rafId = 0;
     const painted = root.dataset.hermesTheme ?? "";
     if (!isSpaceThemeName(painted)) {
-      if (clearWarpTimer) {
-        clearWarpTimer();
-        clearWarpTimer = null;
-      }
       spaceBackdrop.cruise(false);
       spaceBackdrop.hide();
       return;
@@ -2225,25 +2236,10 @@ function startBackdropSync(ctx) {
     const prefs = getPrefs();
     const active = isActive();
     const busy = Boolean(host?.state?.busy?.get?.());
-    const awaiting = Boolean(host?.state?.awaitingResponse?.get?.());
     const started = busy && !prevBusy;
     prevBusy = busy;
     if (active && prefs.warpOnActivity && started) {
       spaceBackdrop.dive();
-    }
-    if (clearWarpTimer) {
-      clearWarpTimer();
-      clearWarpTimer = null;
-    }
-    if (active && prefs.warpOnActivity && awaiting) {
-      clearWarpTimer = ctx.setTimeout(() => {
-        clearWarpTimer = null;
-        if (isActive() && getPrefs().warpOnActivity && Boolean(host?.state?.awaitingResponse?.get?.())) {
-          spaceBackdrop.cruise(true);
-        }
-      }, WARP_AFTER_MS);
-    } else {
-      spaceBackdrop.cruise(false);
     }
   };
   const observer = new MutationObserver(scheduleSync);
@@ -2255,7 +2251,6 @@ function startBackdropSync(ctx) {
   cleanups.push(
     subscribePrefs(() => {
       syncBackdrop();
-      syncActivity();
     })
   );
   if ($accentOverride2?.subscribe) {
@@ -2267,20 +2262,12 @@ function startBackdropSync(ctx) {
   if (host?.state?.busy?.subscribe) {
     cleanups.push(host.state.busy.subscribe(syncActivity));
   }
-  if (host?.state?.awaitingResponse?.subscribe) {
-    cleanups.push(host.state.awaitingResponse.subscribe(syncActivity));
-  }
   cleanups.push(ctx.setInterval(scheduleSync, 6e5));
   syncBackdrop();
-  syncActivity();
   return () => {
     if (rafId && typeof window !== "undefined") {
       window.cancelAnimationFrame(rafId);
       rafId = 0;
-    }
-    if (clearWarpTimer) {
-      clearWarpTimer();
-      clearWarpTimer = null;
     }
     for (const fn of cleanups.splice(0)) {
       fn();

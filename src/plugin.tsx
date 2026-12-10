@@ -31,9 +31,6 @@ import {
 } from './theme'
 import { SpaceAppearanceCard, SpaceSettingsPage } from './ui'
 
-/** Wait briefly before engaging continuous cruise warp so sub-120ms loads stay still. */
-const WARP_AFTER_MS = 120
-
 /**
  * Shell-independent backdrop & session-activity controller.
  * Driven directly from `<html data-hermes-theme>` and SDK atoms so it works identically
@@ -47,7 +44,6 @@ function startBackdropSync(ctx: PluginContext): () => void {
   const cleanups: Array<() => void> = []
   let rafId = 0
   let prevBusy = Boolean(host?.state?.busy?.get?.())
-  let clearWarpTimer: (() => void) | null = null
 
   const isActive = () => isSpaceThemeName(root.dataset.hermesTheme)
 
@@ -55,10 +51,6 @@ function startBackdropSync(ctx: PluginContext): () => void {
     rafId = 0
     const painted = root.dataset.hermesTheme ?? ''
     if (!isSpaceThemeName(painted)) {
-      if (clearWarpTimer) {
-        clearWarpTimer()
-        clearWarpTimer = null
-      }
       spaceBackdrop.cruise(false)
       spaceBackdrop.hide()
       return
@@ -84,33 +76,18 @@ function startBackdropSync(ctx: PluginContext): () => void {
     }
   }
 
+  // Trigger a crisp 1-second forward dive burst on prompt send (busy: false -> true),
+  // matching Mercury's `pulse={spaceSends}` without holding warp pinned during model thinking.
   const syncActivity = () => {
     const prefs = getPrefs()
     const active = isActive()
     const busy = Boolean(host?.state?.busy?.get?.())
-    const awaiting = Boolean(host?.state?.awaitingResponse?.get?.())
 
     const started = busy && !prevBusy
     prevBusy = busy
 
     if (active && prefs.warpOnActivity && started) {
       spaceBackdrop.dive()
-    }
-
-    if (clearWarpTimer) {
-      clearWarpTimer()
-      clearWarpTimer = null
-    }
-
-    if (active && prefs.warpOnActivity && awaiting) {
-      clearWarpTimer = ctx.setTimeout(() => {
-        clearWarpTimer = null
-        if (isActive() && getPrefs().warpOnActivity && Boolean(host?.state?.awaitingResponse?.get?.())) {
-          spaceBackdrop.cruise(true)
-        }
-      }, WARP_AFTER_MS)
-    } else {
-      spaceBackdrop.cruise(false)
     }
   }
 
@@ -124,7 +101,6 @@ function startBackdropSync(ctx: PluginContext): () => void {
   cleanups.push(
     subscribePrefs(() => {
       syncBackdrop()
-      syncActivity()
     })
   )
 
@@ -137,23 +113,15 @@ function startBackdropSync(ctx: PluginContext): () => void {
   if (host?.state?.busy?.subscribe) {
     cleanups.push(host.state.busy.subscribe(syncActivity))
   }
-  if (host?.state?.awaitingResponse?.subscribe) {
-    cleanups.push(host.state.awaitingResponse.subscribe(syncActivity))
-  }
 
   cleanups.push(ctx.setInterval(scheduleSync, 600_000))
 
   syncBackdrop()
-  syncActivity()
 
   return () => {
     if (rafId && typeof window !== 'undefined') {
       window.cancelAnimationFrame(rafId)
       rafId = 0
-    }
-    if (clearWarpTimer) {
-      clearWarpTimer()
-      clearWarpTimer = null
     }
     for (const fn of cleanups.splice(0)) {
       fn()

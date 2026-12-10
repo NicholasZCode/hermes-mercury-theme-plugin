@@ -264,9 +264,9 @@ function SpaceControls({ showExtended }: { showExtended: boolean }) {
           />
 
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-            <span style={{ fontSize: '0.8125rem', color: 'var(--ui-text-secondary)' }}>Warp on send & load</span>
+            <span style={{ fontSize: '0.8125rem', color: 'var(--ui-text-secondary)' }}>Dive on message send</span>
             <Switch
-              aria-label="Warp on send and load"
+              aria-label="Dive on message send"
               checked={prefs.warpOnActivity}
               onCheckedChange={warpOnActivity => updatePrefs({ warpOnActivity })}
             />

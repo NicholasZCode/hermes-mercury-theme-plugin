@@ -36,8 +36,8 @@ const BACKDROP_CSS = `
   background: transparent !important;
 }
 
-:root[${ROOT_ATTR}] [data-contrib-shell],
-:root[${ROOT_ATTR}] :has([data-contrib-shell]) {
+:root[${ROOT_ATTR}] body > div,
+:root[${ROOT_ATTR}] [data-contrib-shell] {
   background-color: transparent !important;
 }
 
