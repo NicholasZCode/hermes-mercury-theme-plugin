@@ -197,6 +197,7 @@ declare module '@hermes/plugin-sdk' {
       busy: ReadableAtom<boolean>
       awaitingResponse: ReadableAtom<boolean>
       focusedSessionId: ReadableAtom<string | null>
+      focusedStoredSessionId?: ReadableAtom<string | null>
       activeSessionId: ReadableAtom<string | null>
       viewport: ReadableAtom<{ narrow: boolean; width: number; height: number }>
     }

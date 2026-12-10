@@ -36,13 +36,13 @@ function rgbLuminance(r: number, g: number, b: number): number {
 }
 
 /** Pick dark or white foreground ink with proper contrast on an accent fill. */
-function foregroundOnAccent(hex: string): string {
+export function foregroundOnAccent(hex: string): string {
   const [r, g, b] = hexRgb(hex)
   return rgbLuminance(r, g, b) > 0.34 ? '#040714' : '#f8faff'
 }
 
 /** Deepen bright cosmic & moonlight accents adaptively so every swatch clears >= 4.5:1 AA contrast on light-mode paper. */
-function darkenForLight(hex: string): string {
+export function darkenForLight(hex: string): string {
   const [r, g, b] = hexRgb(hex)
   let factor = 0.72
   while (factor > 0.28) {

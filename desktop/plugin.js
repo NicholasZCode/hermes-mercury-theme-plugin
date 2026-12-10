@@ -989,561 +989,6 @@ var Starfield = class {
   }
 };
 
-// src/backdrop.ts
-var LAYER_ID = "mercury-backdrop";
-var STYLE_ID = "mercury-backdrop-style";
-var DYNAMIC_STYLE_ID = "mercury-dynamic-style";
-var INTRO_ID = "mercury-intro";
-var ROOT_ATTR = "data-mercury-theme";
-var GLASS_ATTR = "data-mercury-glass";
-var INTRO_DURATION_MS = 2100;
-var GLASS_PRESETS = {
-  clear: { stageTint: "8%", focusTint: "18%", panelKeep: "42%", cardKeep: "52%" },
-  balanced: { stageTint: "18%", focusTint: "32%", panelKeep: "58%", cardKeep: "68%" },
-  deep: { stageTint: "38%", focusTint: "52%", panelKeep: "76%", cardKeep: "82%" }
-};
-var BACKDROP_CSS = `
-:root[${ROOT_ATTR}] {
-  background-color: transparent !important;
-  --ui-chat-surface-background: transparent;
-  --ui-sidebar-surface-background: transparent;
-  --ui-editor-surface-background: transparent;
-  --ui-terminal-surface-background: color-mix(in srgb, var(--ui-bg-chrome) 82%, transparent);
-}
-
-:root[${ROOT_ATTR}] body {
-  background: transparent !important;
-}
-
-/* Clear ONLY the React app root and shell wrapper \u2014 never Radix portals (body > div) such as Cmd+K or dialogs! */
-:root[${ROOT_ATTR}] #root,
-:root[${ROOT_ATTR}] #root > div,
-:root[${ROOT_ATTR}] [data-contrib-shell] {
-  background-color: transparent !important;
-}
-
-/* Keep floating HUDs (Cmd+K command palette, session switcher) crisp and opaque over underlying chat text. */
-:root.dark[${ROOT_ATTR}] .hermes-floating-surface {
-  background-color: rgba(6, 9, 22, 0.96) !important;
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border-color: rgba(255, 255, 255, 0.12);
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72);
-}
-
-:root[${ROOT_ATTR}][data-space-field-grab='on'],
-:root[${ROOT_ATTR}][data-space-field-grab='on'] body {
-  cursor: grabbing !important;
-  user-select: none !important;
-  -webkit-user-select: none !important;
-}
-
-:root[${ROOT_ATTR}] [data-glass-opaque] {
-  --ui-chat-surface-background: var(--ui-bg-chrome);
-  --ui-editor-surface-background: var(--ui-bg-chrome);
-  --ui-sidebar-surface-background: var(--ui-bg-sidebar, var(--ui-bg-chrome));
-}
-
-:root[${ROOT_ATTR}] [data-glass-raised] {
-  --ui-chat-surface-background: color-mix(in srgb, var(--ui-bg-chrome) 92%, transparent);
-  --ui-sidebar-surface-background: color-mix(in srgb, var(--ui-bg-sidebar, var(--ui-bg-chrome)) 92%, transparent);
-  --ui-editor-surface-background: var(--ui-bg-chrome);
-}
-
-/* Redesigned Portal shell: clear built-in static artwork & opaque navy canvas so the live 3D sky sphere shines through. */
-:root.dark[${ROOT_ATTR}][data-shell='portal'] {
-  --artwork-paint: linear-gradient(transparent);
-  --artwork-stage-noise: linear-gradient(transparent) !important;
-  --artwork-panel-noise: linear-gradient(transparent);
-  --portal-surface-canvas: transparent !important;
-  --portal-surface-stage: transparent !important;
-  --portal-page-background: color-mix(in srgb, #050814 var(--sp-panel-keep, 58%), transparent);
-  --portal-surface-stage-veil: transparent !important;
-  --portal-surface-stage-veil-conversation: transparent !important;
-  --portal-sidebar-background: color-mix(in srgb, #03050e var(--sp-panel-keep, 58%), transparent);
-  --portal-sidebar-panel-background: color-mix(in srgb, #03050e var(--sp-panel-keep, 58%), transparent);
-  --portal-page-sidebar-background: color-mix(in srgb, #03050e var(--sp-panel-keep, 58%), transparent);
-  --portal-rail-fill: color-mix(in srgb, #02030a 46%, transparent);
-  --portal-composer-fill: color-mix(in srgb, #070b1c 84%, transparent);
-  --portal-surface-chrome: color-mix(in srgb, #0a1026 68%, transparent);
-  --portal-surface-card: color-mix(in srgb, #080d20 var(--sp-card-keep, 68%), transparent);
-  --portal-settings-card: color-mix(in srgb, #080d20 var(--sp-card-keep, 68%), transparent);
-  --portal-surface-collection: color-mix(in srgb, #080d20 var(--sp-card-keep, 68%), transparent);
-  --portal-welcome-card: color-mix(in srgb, #080d20 72%, transparent);
-  --portal-surface-elevated: rgba(6, 9, 22, 0.95);
-  --portal-surface-floating: rgba(6, 9, 22, 0.96);
-  --portal-sidebar-agent-fill: rgba(255, 255, 255, 0.04);
-  --portal-sidebar-agent-fill-open: color-mix(in srgb, var(--sp-accent, #8fd3ff) 14%, rgba(8, 12, 28, 0.76));
-  --portal-sidebar-agent-rule: rgba(255, 255, 255, 0.08);
-  --portal-sidebar-agent-rule-open: color-mix(in srgb, var(--sp-accent, #8fd3ff) 72%, transparent);
-  --portal-sidebar-agent-shadow: 0 0 22px -6px color-mix(in srgb, var(--sp-accent, #8fd3ff) 52%, transparent);
-  --portal-sidebar-agent-texture-opacity: 0.12;
-}
-
-:root:not(.dark)[${ROOT_ATTR}][data-shell='portal'] {
-  --artwork-paint: linear-gradient(transparent);
-  --artwork-stage-noise: linear-gradient(transparent) !important;
-  --artwork-panel-noise: linear-gradient(transparent);
-  --portal-surface-canvas: transparent !important;
-  --portal-surface-stage-veil: transparent !important;
-  --portal-surface-stage-veil-conversation: transparent !important;
-}
-
-:root[${ROOT_ATTR}][data-shell='portal'] [data-glass-raised] {
-  --artwork-veil: color-mix(in srgb, var(--ui-bg-chrome) 94%, transparent);
-}
-
-#${LAYER_ID} {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  overflow: hidden;
-  contain: strict;
-  background: #02030a;
-}
-
-#${LAYER_ID} > canvas.mercury-space-canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  display: block;
-  opacity: 0;
-  transition: opacity 480ms cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
-#${LAYER_ID} > canvas.mercury-space-canvas[data-ready] {
-  opacity: 1;
-}
-
-#${LAYER_ID} > .mercury-space-veil {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background:
-    linear-gradient(to bottom, rgba(2, 3, 10, 0.52) 0, transparent 56px),
-    radial-gradient(
-      ellipse 60% 76% at 54% 52%,
-      color-mix(in srgb, #02030a var(--sp-focus-tint, 32%), transparent),
-      transparent 74%
-    ),
-    color-mix(in srgb, #02030a var(--sp-stage-tint, 18%), transparent);
-  transition: background 360ms ease;
-}
-
-/* In Light mode, lay a frosted observatory veil over the sky so dark ink maintains >= 7:1 contrast. */
-:root:not(.dark)[${ROOT_ATTR}] #${LAYER_ID} > .mercury-space-veil {
-  background:
-    radial-gradient(ellipse 68% 80% at 52% 50%, rgba(239, 243, 250, 0.92), rgba(232, 238, 249, 0.84)),
-    rgba(239, 243, 250, 0.86);
-}
-
-/* Aperture shutter intro (Mercury Space Intro C): 2.1s beam split opening onto the waking starfield. */
-#${INTRO_ID} {
-  position: fixed;
-  inset: 0;
-  z-index: 9999;
-  pointer-events: none;
-  overflow: hidden;
-}
-
-#${INTRO_ID} > i {
-  position: absolute;
-  left: 0;
-  right: 0;
-  display: block;
-}
-
-#${INTRO_ID} > .sp-intro-top,
-#${INTRO_ID} > .sp-intro-bottom {
-  height: 50%;
-  background: #000000;
-  animation: mercury-sp-intro-top 0.78s cubic-bezier(0.75, 0, 0.2, 1) 0.42s both;
-}
-
-#${INTRO_ID} > .sp-intro-top {
-  top: 0;
-}
-
-#${INTRO_ID} > .sp-intro-bottom {
-  bottom: 0;
-  animation-name: mercury-sp-intro-bottom;
-}
-
-#${INTRO_ID} > .sp-intro-top::after,
-#${INTRO_ID} > .sp-intro-bottom::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: 1px;
-  background: linear-gradient(
-    to right,
-    transparent,
-    color-mix(in srgb, var(--sp-accent, #8fd3ff) 82%, transparent) 20%,
-    rgba(185, 166, 255, 0.82) 80%,
-    transparent
-  );
-  box-shadow:
-    0 0 14px 1px color-mix(in srgb, var(--sp-accent, #8fd3ff) 50%, transparent),
-    0 0 40px 4px color-mix(in srgb, var(--sp-accent, #8fd3ff) 18%, transparent);
-}
-
-#${INTRO_ID} > .sp-intro-top::after {
-  bottom: 0;
-}
-
-#${INTRO_ID} > .sp-intro-bottom::after {
-  top: 0;
-}
-
-#${INTRO_ID} > .sp-intro-line {
-  top: 50%;
-  height: 2px;
-  margin-top: -1px;
-  background: linear-gradient(
-    to right,
-    transparent,
-    var(--sp-accent, #8fd3ff) 22%,
-    #ffffff 50%,
-    rgba(185, 166, 255, 0.92) 78%,
-    transparent
-  );
-  box-shadow:
-    0 0 18px 2px color-mix(in srgb, var(--sp-accent, #8fd3ff) 62%, transparent),
-    0 0 60px 8px color-mix(in srgb, var(--sp-accent, #8fd3ff) 22%, transparent);
-  animation: mercury-sp-intro-line 0.85s cubic-bezier(0.6, 0, 0.2, 1) 0.06s both;
-}
-
-@keyframes mercury-sp-intro-line {
-  0% { opacity: 0; transform: scaleX(0); }
-  55% { opacity: 1; transform: scaleX(1); }
-  100% { opacity: 0; transform: scaleX(1); }
-}
-
-@keyframes mercury-sp-intro-top {
-  to { transform: translateY(-100%); }
-}
-
-@keyframes mercury-sp-intro-bottom {
-  to { transform: translateY(100%); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  #${INTRO_ID} {
-    display: none !important;
-  }
-}
-`;
-var introPlayedThisSession = false;
-var SpaceBackdropManager = class {
-  ctx = null;
-  layer = null;
-  canvas = null;
-  styleEl = null;
-  dynamicStyleEl = null;
-  introEl = null;
-  clearIntroTimer = null;
-  field = null;
-  reducedMotionQuery = null;
-  offMotion = null;
-  latest = null;
-  attach(ctx) {
-    this.ctx = ctx;
-  }
-  isReducedMotion() {
-    if (typeof window === "undefined" || !window.matchMedia) return false;
-    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  }
-  show(state) {
-    this.latest = state;
-    this.ensureMounted(state);
-    this.applyDynamicTokens(state);
-    const still = this.isReducedMotion();
-    const options = {
-      density: state.prefs.stars,
-      speed: state.prefs.drift,
-      accent: state.effectiveAccent,
-      ambience: state.ambience,
-      nebula: true,
-      compact: state.compact,
-      still
-    };
-    if (!this.field && this.canvas) {
-      const g = this.canvas.getContext("2d");
-      if (g) {
-        this.field = new Starfield(this.canvas, g, options, {
-          startLoop: (draw, fps) => createBudgetedLoop(draw, { fps, pauseWhenUnfocused: false }),
-          addListener: (target, type, listener, opts) => this.ctx ? this.ctx.addEventListener(target, type, listener, opts) : (() => {
-            target.addEventListener(type, listener, opts);
-            return () => target.removeEventListener(type, listener, opts);
-          })()
-        });
-        this.canvas.setAttribute("data-ready", "");
-      }
-    } else if (this.field) {
-      this.field.update(options);
-    }
-    if (!introPlayedThisSession) {
-      introPlayedThisSession = true;
-      if (state.prefs.introOnActivate && !still) {
-        this.playIntro();
-      }
-    }
-  }
-  playIntro() {
-    if (this.isReducedMotion() || typeof document === "undefined") return;
-    this.removeIntro();
-    const el = document.createElement("div");
-    el.id = INTRO_ID;
-    el.setAttribute("aria-hidden", "true");
-    const top = document.createElement("i");
-    top.className = "sp-intro-top";
-    const bottom = document.createElement("i");
-    bottom.className = "sp-intro-bottom";
-    const line = document.createElement("i");
-    line.className = "sp-intro-line";
-    el.append(top, bottom, line);
-    document.body.appendChild(el);
-    this.introEl = el;
-    const cleanup = () => this.removeIntro();
-    if (this.ctx) {
-      this.clearIntroTimer = this.ctx.setTimeout(cleanup, INTRO_DURATION_MS);
-    } else {
-      const id = window.setTimeout(cleanup, INTRO_DURATION_MS);
-      this.clearIntroTimer = () => window.clearTimeout(id);
-    }
-  }
-  removeIntro() {
-    if (this.clearIntroTimer) {
-      this.clearIntroTimer();
-      this.clearIntroTimer = null;
-    }
-    if (this.introEl) {
-      this.introEl.remove();
-      this.introEl = null;
-    }
-  }
-  dive() {
-    this.field?.dive();
-  }
-  cruise(on) {
-    this.field?.cruise(on);
-  }
-  resetZoom() {
-    this.field?.resetZoom();
-  }
-  ensureMounted(state) {
-    if (!this.styleEl || !this.styleEl.isConnected) {
-      this.styleEl = document.createElement("style");
-      this.styleEl.id = STYLE_ID;
-      this.styleEl.textContent = BACKDROP_CSS;
-      document.head.appendChild(this.styleEl);
-    }
-    if (!this.dynamicStyleEl || !this.dynamicStyleEl.isConnected) {
-      this.dynamicStyleEl = document.createElement("style");
-      this.dynamicStyleEl.id = DYNAMIC_STYLE_ID;
-      document.head.appendChild(this.dynamicStyleEl);
-    }
-    if (!this.layer || !this.layer.isConnected) {
-      const layer = document.createElement("div");
-      layer.id = LAYER_ID;
-      layer.setAttribute("aria-hidden", "true");
-      const canvas = document.createElement("canvas");
-      canvas.className = "mercury-space-canvas";
-      const veil = document.createElement("div");
-      veil.className = "mercury-space-veil";
-      layer.append(canvas, veil);
-      document.body.prepend(layer);
-      this.layer = layer;
-      this.canvas = canvas;
-      if (typeof window !== "undefined" && window.matchMedia) {
-        this.reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-        const onMotionChange = () => {
-          if (this.latest) this.show(this.latest);
-        };
-        this.offMotion = this.ctx ? this.ctx.addEventListener(this.reducedMotionQuery, "change", onMotionChange) : (() => {
-          this.reducedMotionQuery.addEventListener("change", onMotionChange);
-          return () => this.reducedMotionQuery?.removeEventListener("change", onMotionChange);
-        })();
-      }
-    }
-    document.documentElement.setAttribute(ROOT_ATTR, "");
-    document.documentElement.setAttribute(GLASS_ATTR, state.prefs.glass);
-  }
-  applyDynamicTokens(state) {
-    if (!this.dynamicStyleEl) return;
-    const preset = GLASS_PRESETS[state.prefs.glass] ?? GLASS_PRESETS.balanced;
-    document.documentElement.setAttribute(GLASS_ATTR, state.prefs.glass);
-    this.dynamicStyleEl.textContent = `:root[${ROOT_ATTR}] {
-  --sp-accent: ${state.effectiveAccent};
-  --sp-stage-tint: ${preset.stageTint};
-  --sp-focus-tint: ${preset.focusTint};
-  --sp-panel-keep: ${preset.panelKeep};
-  --sp-card-keep: ${preset.cardKeep};
-}`;
-  }
-  hide() {
-    this.removeIntro();
-    if (this.field) {
-      this.field.destroy();
-      this.field = null;
-    }
-    if (this.offMotion) {
-      this.offMotion();
-      this.offMotion = null;
-    }
-    this.reducedMotionQuery = null;
-    if (this.layer) {
-      this.layer.remove();
-      this.layer = null;
-    }
-    this.canvas = null;
-    if (this.styleEl) {
-      this.styleEl.remove();
-      this.styleEl = null;
-    }
-    if (this.dynamicStyleEl) {
-      this.dynamicStyleEl.remove();
-      this.dynamicStyleEl = null;
-    }
-    if (typeof document !== "undefined") {
-      document.documentElement.removeAttribute(ROOT_ATTR);
-      document.documentElement.removeAttribute(GLASS_ATTR);
-      delete document.documentElement.dataset.spaceFieldGrab;
-    }
-    this.latest = null;
-  }
-};
-var spaceBackdrop = new SpaceBackdropManager();
-
-// src/sky.ts
-var SYNODIC_DAYS = 29.530588853;
-var NEW_MOON_EPOCH_UTC = Date.UTC(2e3, 0, 6, 18, 14);
-var PHASES = [
-  [1.84, "New moon"],
-  [5.53, "Waxing crescent"],
-  [9.22, "First quarter"],
-  [12.91, "Waxing gibbous"],
-  [16.61, "Full moon"],
-  [20.3, "Waning gibbous"],
-  [23.99, "Last quarter"],
-  [27.68, "Waning crescent"],
-  [99, "New moon"]
-];
-function moonPhase(ms) {
-  const ageDays = ((ms - NEW_MOON_EPOCH_UTC) / 864e5 % SYNODIC_DAYS + SYNODIC_DAYS) % SYNODIC_DAYS;
-  const pct = Math.round((1 - Math.cos(2 * Math.PI * ageDays / SYNODIC_DAYS)) / 2 * 100);
-  const match = PHASES.find(([limit]) => ageDays < limit);
-  return {
-    name: match ? match[1] : "New moon",
-    pct,
-    ageDays
-  };
-}
-function moonAmbience(ms) {
-  return moonPhase(ms).pct / 100;
-}
-
-// src/prefs.ts
-var QUICKSILVER_HEX = "#dce6f7";
-var SPACE_ACCENTS = [
-  ["Sky", "#8fd3ff"],
-  ["Nous Blue", "#4a84fe"],
-  ["Violet", "#b9a6ff"],
-  ["Amber", "#ffd29a"],
-  ["Golden Yellow", "#ffd447"],
-  ["Mint", "#9effd8"],
-  ["Neon Green", "#39ff88"],
-  ["Scarlet Red", "#ff4d5e"],
-  ["Quicksilver", QUICKSILVER_HEX]
-];
-var GLASS_LEVELS = [
-  ["clear", "Clear"],
-  ["balanced", "Balanced"],
-  ["deep", "Deep"]
-];
-var FIELD_RANGE = {
-  stars: [0.3, 2.2],
-  drift: [0, 3],
-  ambience: [0, 1]
-};
-var DEFAULT_PREFS = {
-  accent: SPACE_ACCENTS[0][1],
-  stars: 1,
-  drift: 1,
-  ambience: 0.5,
-  ambienceOverride: false,
-  glass: "balanced",
-  warpOnActivity: true,
-  introOnActivate: true
-};
-var STORAGE_KEY = "prefs.v1";
-var clamp = (value, [min, max], fallback) => typeof value === "number" && Number.isFinite(value) ? Math.min(max, Math.max(min, Math.round(value * 100) / 100)) : fallback;
-var isHexColor = (value) => typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value);
-var isGlassDepth = (value) => value === "clear" || value === "balanced" || value === "deep";
-function sanitizePrefs(raw) {
-  if (!raw || typeof raw !== "object") {
-    return { ...DEFAULT_PREFS };
-  }
-  const v = raw;
-  return {
-    accent: isHexColor(v.accent) ? v.accent.toLowerCase() : DEFAULT_PREFS.accent,
-    stars: clamp(v.stars, FIELD_RANGE.stars, DEFAULT_PREFS.stars),
-    drift: clamp(v.drift, FIELD_RANGE.drift, DEFAULT_PREFS.drift),
-    ambience: clamp(v.ambience, FIELD_RANGE.ambience, DEFAULT_PREFS.ambience),
-    ambienceOverride: v.ambienceOverride === true,
-    glass: isGlassDepth(v.glass) ? v.glass : DEFAULT_PREFS.glass,
-    warpOnActivity: typeof v.warpOnActivity === "boolean" ? v.warpOnActivity : DEFAULT_PREFS.warpOnActivity,
-    introOnActivate: typeof v.introOnActivate === "boolean" ? v.introOnActivate : DEFAULT_PREFS.introOnActivate
-  };
-}
-var currentPrefs = { ...DEFAULT_PREFS };
-var boundStorage = null;
-var listeners = /* @__PURE__ */ new Set();
-function emit() {
-  for (const listener of listeners) {
-    listener();
-  }
-}
-function bindPrefsStorage(storage) {
-  boundStorage = storage;
-  try {
-    const stored = storage.get(STORAGE_KEY, null);
-    currentPrefs = sanitizePrefs(stored);
-  } catch {
-    currentPrefs = { ...DEFAULT_PREFS };
-  }
-  emit();
-}
-function getPrefs() {
-  return currentPrefs;
-}
-function updatePrefs(patch) {
-  currentPrefs = sanitizePrefs({ ...currentPrefs, ...patch });
-  if (boundStorage) {
-    try {
-      boundStorage.set(STORAGE_KEY, currentPrefs);
-    } catch {
-    }
-  }
-  emit();
-  return currentPrefs;
-}
-function resetPrefs() {
-  return updatePrefs({ ...DEFAULT_PREFS });
-}
-function subscribePrefs(listener) {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-}
-function resolveAmbience(prefs, nowMs = Date.now()) {
-  return prefs.ambienceOverride ? prefs.ambience : moonAmbience(nowMs);
-}
-
 // src/theme.ts
 var PLUGIN_ID = "mercury";
 var PLUGIN_LABEL = "Mercury";
@@ -1776,6 +1221,612 @@ function buildSpaceTheme(accentHex) {
     darkTerminal: buildDarkTerminal(accentHex),
     customCSS: SPACE_CUSTOM_CSS
   };
+}
+
+// src/backdrop.ts
+var LAYER_ID = "mercury-backdrop";
+var STYLE_ID = "mercury-backdrop-style";
+var DYNAMIC_STYLE_ID = "mercury-dynamic-style";
+var INTRO_ID = "mercury-intro";
+var ROOT_ATTR = "data-mercury-theme";
+var GLASS_ATTR = "data-mercury-glass";
+var INTRO_ATTR = "data-mercury-intro";
+var INTRO_DURATION_MS = 1650;
+var INTRO_COOLDOWN_MS = 520;
+var GLASS_PRESETS = {
+  clear: { stageTint: "8%", focusTint: "18%", panelKeep: "42%", cardKeep: "52%" },
+  balanced: { stageTint: "18%", focusTint: "32%", panelKeep: "58%", cardKeep: "68%" },
+  deep: { stageTint: "38%", focusTint: "52%", panelKeep: "76%", cardKeep: "82%" }
+};
+var BACKDROP_CSS = `
+:root[${ROOT_ATTR}] {
+  background-color: transparent !important;
+  --ui-chat-surface-background: transparent;
+  --ui-sidebar-surface-background: transparent;
+  --ui-editor-surface-background: transparent;
+  --ui-terminal-surface-background: color-mix(in srgb, var(--ui-bg-chrome) 82%, transparent);
+}
+
+:root[${ROOT_ATTR}] body {
+  background: transparent !important;
+}
+
+/* Clear ONLY the React app root and shell wrapper \u2014 never Radix portals (body > div) such as Cmd+K or dialogs! */
+:root[${ROOT_ATTR}] #root,
+:root[${ROOT_ATTR}] #root > div,
+:root[${ROOT_ATTR}] [data-contrib-shell] {
+  background-color: transparent !important;
+}
+
+/* Keep floating HUDs (Cmd+K command palette, session switcher) crisp and opaque over underlying chat text. */
+:root.dark[${ROOT_ATTR}] .hermes-floating-surface {
+  background-color: rgba(6, 9, 22, 0.96) !important;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72);
+}
+
+:root[${ROOT_ATTR}][data-space-field-grab='on'],
+:root[${ROOT_ATTR}][data-space-field-grab='on'] body {
+  cursor: grabbing !important;
+  user-select: none !important;
+  -webkit-user-select: none !important;
+}
+
+:root[${ROOT_ATTR}] [data-glass-opaque] {
+  --ui-chat-surface-background: var(--ui-bg-chrome);
+  --ui-editor-surface-background: var(--ui-bg-chrome);
+  --ui-sidebar-surface-background: var(--ui-bg-sidebar, var(--ui-bg-chrome));
+}
+
+:root[${ROOT_ATTR}] [data-glass-raised] {
+  --ui-chat-surface-background: color-mix(in srgb, var(--ui-bg-chrome) 92%, transparent);
+  --ui-sidebar-surface-background: color-mix(in srgb, var(--ui-bg-sidebar, var(--ui-bg-chrome)) 92%, transparent);
+  --ui-editor-surface-background: var(--ui-bg-chrome);
+}
+
+/* Redesigned Portal shell: clear built-in static artwork & opaque navy canvas so the live 3D sky sphere shines through. */
+:root.dark[${ROOT_ATTR}][data-shell='portal'] {
+  --artwork-paint: linear-gradient(transparent);
+  --artwork-stage-noise: linear-gradient(transparent) !important;
+  --artwork-panel-noise: linear-gradient(transparent);
+  --portal-surface-canvas: transparent !important;
+  --portal-surface-stage: transparent !important;
+  --portal-page-background: color-mix(in srgb, #050814 var(--sp-panel-keep, 58%), transparent);
+  --portal-surface-stage-veil: transparent !important;
+  --portal-surface-stage-veil-conversation: transparent !important;
+  --portal-sidebar-background: color-mix(in srgb, #03050e var(--sp-panel-keep, 58%), transparent);
+  --portal-sidebar-panel-background: color-mix(in srgb, #03050e var(--sp-panel-keep, 58%), transparent);
+  --portal-page-sidebar-background: color-mix(in srgb, #03050e var(--sp-panel-keep, 58%), transparent);
+  --portal-rail-fill: color-mix(in srgb, #02030a 46%, transparent);
+  --portal-composer-fill: color-mix(in srgb, #070b1c 84%, transparent);
+  --portal-surface-chrome: color-mix(in srgb, #0a1026 68%, transparent);
+  --portal-surface-card: color-mix(in srgb, #080d20 var(--sp-card-keep, 68%), transparent);
+  --portal-settings-card: color-mix(in srgb, #080d20 var(--sp-card-keep, 68%), transparent);
+  --portal-surface-collection: color-mix(in srgb, #080d20 var(--sp-card-keep, 68%), transparent);
+  --portal-welcome-card: color-mix(in srgb, #080d20 72%, transparent);
+  --portal-surface-elevated: rgba(6, 9, 22, 0.95);
+  --portal-surface-floating: rgba(6, 9, 22, 0.96);
+  --portal-sidebar-agent-fill: rgba(255, 255, 255, 0.04);
+  --portal-sidebar-agent-fill-open: color-mix(in srgb, var(--sp-accent, #8fd3ff) 14%, rgba(8, 12, 28, 0.76));
+  --portal-sidebar-agent-rule: rgba(255, 255, 255, 0.08);
+  --portal-sidebar-agent-rule-open: color-mix(in srgb, var(--sp-accent, #8fd3ff) 72%, transparent);
+  --portal-sidebar-agent-shadow: 0 0 22px -6px color-mix(in srgb, var(--sp-accent, #8fd3ff) 52%, transparent);
+  --portal-sidebar-agent-texture-opacity: 0.12;
+}
+
+:root:not(.dark)[${ROOT_ATTR}][data-shell='portal'] {
+  --artwork-paint: linear-gradient(transparent);
+  --artwork-stage-noise: linear-gradient(transparent) !important;
+  --artwork-panel-noise: linear-gradient(transparent);
+  --portal-surface-canvas: transparent !important;
+  --portal-surface-stage-veil: transparent !important;
+  --portal-surface-stage-veil-conversation: transparent !important;
+}
+
+:root[${ROOT_ATTR}][data-shell='portal'] [data-glass-raised] {
+  --artwork-veil: color-mix(in srgb, var(--ui-bg-chrome) 94%, transparent);
+}
+
+#${LAYER_ID} {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+  contain: strict;
+  background: #02030a;
+}
+
+#${LAYER_ID} > canvas.mercury-space-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  opacity: 0;
+  transition: opacity 480ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+#${LAYER_ID} > canvas.mercury-space-canvas[data-ready] {
+  opacity: 1;
+}
+
+#${LAYER_ID} > .mercury-space-veil {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(to bottom, rgba(2, 3, 10, 0.52) 0, transparent 56px),
+    radial-gradient(
+      ellipse 60% 76% at 54% 52%,
+      color-mix(in srgb, #02030a var(--sp-focus-tint, 32%), transparent),
+      transparent 74%
+    ),
+    color-mix(in srgb, #02030a var(--sp-stage-tint, 18%), transparent);
+  transition: background 360ms ease;
+}
+
+/* In Light mode, lay a frosted observatory veil over the sky so dark ink maintains >= 7:1 contrast. */
+:root:not(.dark)[${ROOT_ATTR}] #${LAYER_ID} > .mercury-space-veil {
+  background:
+    radial-gradient(ellipse 68% 80% at 52% 50%, rgba(239, 243, 250, 0.92), rgba(232, 238, 249, 0.84)),
+    rgba(239, 243, 250, 0.86);
+}
+
+/* Aperture shutter intro: horizontal accent beam split opening onto the waking starfield, then fading in UI. */
+#${INTRO_ID} {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+#${INTRO_ID} > i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: block;
+}
+
+#${INTRO_ID} > .sp-intro-top,
+#${INTRO_ID} > .sp-intro-bottom {
+  height: 50%;
+  background: #000000;
+  animation: mercury-sp-intro-top 0.72s cubic-bezier(0.75, 0, 0.2, 1) 0.36s both;
+}
+
+#${INTRO_ID} > .sp-intro-top {
+  top: 0;
+}
+
+#${INTRO_ID} > .sp-intro-bottom {
+  bottom: 0;
+  animation-name: mercury-sp-intro-bottom;
+}
+
+#${INTRO_ID} > .sp-intro-top::after,
+#${INTRO_ID} > .sp-intro-bottom::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(
+    to right,
+    transparent,
+    color-mix(in srgb, var(--sp-accent, #8fd3ff) 85%, transparent) 20%,
+    rgba(185, 166, 255, 0.82) 80%,
+    transparent
+  );
+  box-shadow:
+    0 0 14px 1px color-mix(in srgb, var(--sp-accent, #8fd3ff) 55%, transparent),
+    0 0 40px 4px color-mix(in srgb, var(--sp-accent, #8fd3ff) 22%, transparent);
+}
+
+#${INTRO_ID} > .sp-intro-top::after {
+  bottom: 0;
+}
+
+#${INTRO_ID} > .sp-intro-bottom::after {
+  top: 0;
+}
+
+#${INTRO_ID} > .sp-intro-line {
+  top: 50%;
+  height: 2px;
+  margin-top: -1px;
+  background: linear-gradient(
+    to right,
+    transparent,
+    var(--sp-accent, #8fd3ff) 22%,
+    #ffffff 50%,
+    rgba(185, 166, 255, 0.92) 78%,
+    transparent
+  );
+  box-shadow:
+    0 0 18px 2px color-mix(in srgb, var(--sp-accent, #8fd3ff) 66%, transparent),
+    0 0 60px 8px color-mix(in srgb, var(--sp-accent, #8fd3ff) 26%, transparent);
+  animation: mercury-sp-intro-line 0.78s cubic-bezier(0.6, 0, 0.2, 1) 0.04s both;
+}
+
+/* Beat 2: The 3D starfield wakes and decompresses behind the parting shutters. */
+:root[${ROOT_ATTR}][${INTRO_ATTR}] #${LAYER_ID} > canvas.mercury-space-canvas[data-ready] {
+  animation: mercury-sp-intro-field 1.05s cubic-bezier(0.2, 0.8, 0.2, 1) 0.36s both;
+}
+
+/* Beat 3: The UI materializes smoothly right after the shutters reveal open space (stays interactive the whole time). */
+:root[${ROOT_ATTR}][${INTRO_ATTR}] #root {
+  animation: mercury-sp-intro-ui 0.52s ease-out 0.76s both;
+}
+
+@keyframes mercury-sp-intro-line {
+  0% { opacity: 0; transform: scaleX(0); }
+  55% { opacity: 1; transform: scaleX(1); }
+  100% { opacity: 0; transform: scaleX(1); }
+}
+
+@keyframes mercury-sp-intro-top {
+  from { transform: translateY(0); }
+  to { transform: translateY(-100%); }
+}
+
+@keyframes mercury-sp-intro-bottom {
+  from { transform: translateY(0); }
+  to { transform: translateY(100%); }
+}
+
+@keyframes mercury-sp-intro-field {
+  from { opacity: 0.22; transform: scaleY(1.24) scaleX(1.07); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes mercury-sp-intro-ui {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #${INTRO_ID} {
+    display: none !important;
+  }
+  :root[${ROOT_ATTR}][${INTRO_ATTR}] #${LAYER_ID} > canvas.mercury-space-canvas[data-ready],
+  :root[${ROOT_ATTR}][${INTRO_ATTR}] #root {
+    animation: none !important;
+  }
+}
+`;
+var SpaceBackdropManager = class {
+  ctx = null;
+  layer = null;
+  canvas = null;
+  styleEl = null;
+  dynamicStyleEl = null;
+  introEl = null;
+  clearIntroTimer = null;
+  lastIntroAt = 0;
+  field = null;
+  reducedMotionQuery = null;
+  offMotion = null;
+  latest = null;
+  attach(ctx) {
+    this.ctx = ctx;
+  }
+  isReducedMotion() {
+    if (typeof window === "undefined" || !window.matchMedia) return false;
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  }
+  show(state) {
+    this.latest = state;
+    this.ensureMounted(state);
+    this.applyDynamicTokens(state);
+    const still = this.isReducedMotion();
+    const options = {
+      density: state.prefs.stars,
+      speed: state.prefs.drift,
+      accent: state.effectiveAccent,
+      ambience: state.ambience,
+      nebula: true,
+      compact: state.compact,
+      still
+    };
+    if (!this.field && this.canvas) {
+      const g = this.canvas.getContext("2d");
+      if (g) {
+        this.field = new Starfield(this.canvas, g, options, {
+          startLoop: (draw, fps) => createBudgetedLoop(draw, { fps, pauseWhenUnfocused: false }),
+          addListener: (target, type, listener, opts) => this.ctx ? this.ctx.addEventListener(target, type, listener, opts) : (() => {
+            target.addEventListener(type, listener, opts);
+            return () => target.removeEventListener(type, listener, opts);
+          })()
+        });
+        this.canvas.setAttribute("data-ready", "");
+      }
+    } else if (this.field) {
+      this.field.update(options);
+    }
+  }
+  playIntro(force = true) {
+    if (this.isReducedMotion() || typeof document === "undefined") return;
+    const now = Date.now();
+    if (!force && now - this.lastIntroAt < INTRO_COOLDOWN_MS) return;
+    this.lastIntroAt = now;
+    this.removeIntro();
+    document.documentElement.setAttribute(INTRO_ATTR, "");
+    const el = document.createElement("div");
+    el.id = INTRO_ID;
+    el.setAttribute("aria-hidden", "true");
+    const top = document.createElement("i");
+    top.className = "sp-intro-top";
+    const bottom = document.createElement("i");
+    bottom.className = "sp-intro-bottom";
+    const line = document.createElement("i");
+    line.className = "sp-intro-line";
+    el.append(top, bottom, line);
+    document.body.appendChild(el);
+    this.introEl = el;
+    const cleanup = () => this.removeIntro();
+    if (this.ctx) {
+      this.clearIntroTimer = this.ctx.setTimeout(cleanup, INTRO_DURATION_MS);
+    } else {
+      const id = window.setTimeout(cleanup, INTRO_DURATION_MS);
+      this.clearIntroTimer = () => window.clearTimeout(id);
+    }
+  }
+  removeIntro() {
+    if (this.clearIntroTimer) {
+      this.clearIntroTimer();
+      this.clearIntroTimer = null;
+    }
+    if (this.introEl) {
+      this.introEl.remove();
+      this.introEl = null;
+    }
+    if (typeof document !== "undefined") {
+      document.documentElement.removeAttribute(INTRO_ATTR);
+    }
+  }
+  dive() {
+    this.field?.dive();
+  }
+  cruise(on) {
+    this.field?.cruise(on);
+  }
+  resetZoom() {
+    this.field?.resetZoom();
+  }
+  ensureMounted(state) {
+    if (!this.styleEl || !this.styleEl.isConnected) {
+      this.styleEl = document.createElement("style");
+      this.styleEl.id = STYLE_ID;
+      this.styleEl.textContent = BACKDROP_CSS;
+      document.head.appendChild(this.styleEl);
+    }
+    if (!this.dynamicStyleEl || !this.dynamicStyleEl.isConnected) {
+      this.dynamicStyleEl = document.createElement("style");
+      this.dynamicStyleEl.id = DYNAMIC_STYLE_ID;
+      document.head.appendChild(this.dynamicStyleEl);
+    }
+    if (!this.layer || !this.layer.isConnected) {
+      const layer = document.createElement("div");
+      layer.id = LAYER_ID;
+      layer.setAttribute("aria-hidden", "true");
+      const canvas = document.createElement("canvas");
+      canvas.className = "mercury-space-canvas";
+      const veil = document.createElement("div");
+      veil.className = "mercury-space-veil";
+      layer.append(canvas, veil);
+      document.body.prepend(layer);
+      this.layer = layer;
+      this.canvas = canvas;
+      if (typeof window !== "undefined" && window.matchMedia) {
+        this.reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+        const onMotionChange = () => {
+          if (this.latest) this.show(this.latest);
+        };
+        this.offMotion = this.ctx ? this.ctx.addEventListener(this.reducedMotionQuery, "change", onMotionChange) : (() => {
+          this.reducedMotionQuery.addEventListener("change", onMotionChange);
+          return () => this.reducedMotionQuery?.removeEventListener("change", onMotionChange);
+        })();
+      }
+    }
+    document.documentElement.setAttribute(ROOT_ATTR, "");
+    document.documentElement.setAttribute(GLASS_ATTR, state.prefs.glass);
+  }
+  applyDynamicTokens(state) {
+    if (!this.dynamicStyleEl) return;
+    const preset = GLASS_PRESETS[state.prefs.glass] ?? GLASS_PRESETS.balanced;
+    const accent = state.effectiveAccent;
+    const fg = foregroundOnAccent(accent);
+    const lightAccent = darkenForLight(accent);
+    document.documentElement.setAttribute(GLASS_ATTR, state.prefs.glass);
+    this.dynamicStyleEl.textContent = `:root[${ROOT_ATTR}] {
+  --sp-accent: ${accent};
+  --sp-accent-fg: ${fg};
+  --sp-stage-tint: ${preset.stageTint};
+  --sp-focus-tint: ${preset.focusTint};
+  --sp-panel-keep: ${preset.panelKeep};
+  --sp-card-keep: ${preset.cardKeep};
+}
+:root.dark[${ROOT_ATTR}][data-shell='portal'] {
+  --portal-raw-accent: ${accent};
+  --portal-raw-accent-on: ${fg};
+  --portal-raw-accent-ink-dark: ${accent};
+  --portal-surface-brand: ${accent};
+  --portal-text-on-brand: ${fg};
+  --portal-composer-cta-fill: ${accent};
+  --portal-composer-cta-ink: ${fg};
+}
+:root:not(.dark)[${ROOT_ATTR}][data-shell='portal'] {
+  --portal-raw-accent: ${lightAccent};
+  --portal-raw-accent-on: #ffffff;
+  --portal-raw-accent-ink-light: ${lightAccent};
+  --portal-surface-brand: ${lightAccent};
+  --portal-text-on-brand: #ffffff;
+  --portal-composer-cta-fill: ${lightAccent};
+  --portal-composer-cta-ink: #ffffff;
+}`;
+  }
+  hide() {
+    this.removeIntro();
+    if (this.field) {
+      this.field.destroy();
+      this.field = null;
+    }
+    if (this.offMotion) {
+      this.offMotion();
+      this.offMotion = null;
+    }
+    this.reducedMotionQuery = null;
+    if (this.layer) {
+      this.layer.remove();
+      this.layer = null;
+    }
+    this.canvas = null;
+    if (this.styleEl) {
+      this.styleEl.remove();
+      this.styleEl = null;
+    }
+    if (this.dynamicStyleEl) {
+      this.dynamicStyleEl.remove();
+      this.dynamicStyleEl = null;
+    }
+    if (typeof document !== "undefined") {
+      document.documentElement.removeAttribute(ROOT_ATTR);
+      document.documentElement.removeAttribute(GLASS_ATTR);
+      delete document.documentElement.dataset.spaceFieldGrab;
+    }
+    this.latest = null;
+  }
+};
+var spaceBackdrop = new SpaceBackdropManager();
+
+// src/sky.ts
+var SYNODIC_DAYS = 29.530588853;
+var NEW_MOON_EPOCH_UTC = Date.UTC(2e3, 0, 6, 18, 14);
+var PHASES = [
+  [1.84, "New moon"],
+  [5.53, "Waxing crescent"],
+  [9.22, "First quarter"],
+  [12.91, "Waxing gibbous"],
+  [16.61, "Full moon"],
+  [20.3, "Waning gibbous"],
+  [23.99, "Last quarter"],
+  [27.68, "Waning crescent"],
+  [99, "New moon"]
+];
+function moonPhase(ms) {
+  const ageDays = ((ms - NEW_MOON_EPOCH_UTC) / 864e5 % SYNODIC_DAYS + SYNODIC_DAYS) % SYNODIC_DAYS;
+  const pct = Math.round((1 - Math.cos(2 * Math.PI * ageDays / SYNODIC_DAYS)) / 2 * 100);
+  const match = PHASES.find(([limit]) => ageDays < limit);
+  return {
+    name: match ? match[1] : "New moon",
+    pct,
+    ageDays
+  };
+}
+function moonAmbience(ms) {
+  return moonPhase(ms).pct / 100;
+}
+
+// src/prefs.ts
+var QUICKSILVER_HEX = "#dce6f7";
+var SPACE_ACCENTS = [
+  ["Sky", "#8fd3ff"],
+  ["Nous Blue", "#4a84fe"],
+  ["Violet", "#b9a6ff"],
+  ["Amber", "#ffd29a"],
+  ["Golden Yellow", "#ffd447"],
+  ["Mint", "#9effd8"],
+  ["Neon Green", "#39ff14"],
+  ["Scarlet Red", "#d61118"],
+  ["Quicksilver", QUICKSILVER_HEX]
+];
+var GLASS_LEVELS = [
+  ["clear", "Clear"],
+  ["balanced", "Balanced"],
+  ["deep", "Deep"]
+];
+var FIELD_RANGE = {
+  stars: [0.3, 2.2],
+  drift: [0, 3],
+  ambience: [0, 1]
+};
+var DEFAULT_PREFS = {
+  accent: SPACE_ACCENTS[0][1],
+  stars: 1,
+  drift: 1,
+  ambience: 0.5,
+  ambienceOverride: false,
+  glass: "balanced",
+  warpOnActivity: true,
+  introOnActivate: true
+};
+var STORAGE_KEY = "prefs.v1";
+var clamp = (value, [min, max], fallback) => typeof value === "number" && Number.isFinite(value) ? Math.min(max, Math.max(min, Math.round(value * 100) / 100)) : fallback;
+var isHexColor = (value) => typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value);
+var isGlassDepth = (value) => value === "clear" || value === "balanced" || value === "deep";
+function sanitizePrefs(raw) {
+  if (!raw || typeof raw !== "object") {
+    return { ...DEFAULT_PREFS };
+  }
+  const v = raw;
+  return {
+    accent: isHexColor(v.accent) ? v.accent.toLowerCase() : DEFAULT_PREFS.accent,
+    stars: clamp(v.stars, FIELD_RANGE.stars, DEFAULT_PREFS.stars),
+    drift: clamp(v.drift, FIELD_RANGE.drift, DEFAULT_PREFS.drift),
+    ambience: clamp(v.ambience, FIELD_RANGE.ambience, DEFAULT_PREFS.ambience),
+    ambienceOverride: v.ambienceOverride === true,
+    glass: isGlassDepth(v.glass) ? v.glass : DEFAULT_PREFS.glass,
+    warpOnActivity: typeof v.warpOnActivity === "boolean" ? v.warpOnActivity : DEFAULT_PREFS.warpOnActivity,
+    introOnActivate: typeof v.introOnActivate === "boolean" ? v.introOnActivate : DEFAULT_PREFS.introOnActivate
+  };
+}
+var currentPrefs = { ...DEFAULT_PREFS };
+var boundStorage = null;
+var listeners = /* @__PURE__ */ new Set();
+function emit() {
+  for (const listener of listeners) {
+    listener();
+  }
+}
+function bindPrefsStorage(storage) {
+  boundStorage = storage;
+  try {
+    const stored = storage.get(STORAGE_KEY, null);
+    currentPrefs = sanitizePrefs(stored);
+  } catch {
+    currentPrefs = { ...DEFAULT_PREFS };
+  }
+  emit();
+}
+function getPrefs() {
+  return currentPrefs;
+}
+function updatePrefs(patch) {
+  currentPrefs = sanitizePrefs({ ...currentPrefs, ...patch });
+  if (boundStorage) {
+    try {
+      boundStorage.set(STORAGE_KEY, currentPrefs);
+    } catch {
+    }
+  }
+  emit();
+  return currentPrefs;
+}
+function resetPrefs() {
+  return updatePrefs({ ...DEFAULT_PREFS });
+}
+function subscribePrefs(listener) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+function resolveAmbience(prefs, nowMs = Date.now()) {
+  return prefs.ambienceOverride ? prefs.ambience : moonAmbience(nowMs);
 }
 
 // src/ui.tsx
@@ -2032,11 +2083,11 @@ function SpaceControls({ showExtended }) {
         )
       ] }),
       /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }, children: [
-        /* @__PURE__ */ jsx("span", { style: { fontSize: "0.8125rem", color: "var(--ui-text-secondary)" }, children: "Aperture intro" }),
+        /* @__PURE__ */ jsx("span", { style: { fontSize: "0.8125rem", color: "var(--ui-text-secondary)" }, children: "Aperture on new chat" }),
         /* @__PURE__ */ jsx(
           Switch,
           {
-            "aria-label": "Play Aperture intro on activation",
+            "aria-label": "Play Aperture shutter intro on new chat",
             checked: prefs.introOnActivate,
             onCheckedChange: (introOnActivate) => updatePrefs({ introOnActivate })
           }
@@ -2238,6 +2289,22 @@ function SpaceSettingsPage() {
 
 // src/plugin.tsx
 import { jsx as jsx2 } from "react/jsx-runtime";
+var NON_CHAT_PATH_RE = /^\/(settings|command-center|session-import|connections|capabilities|messaging|webhooks|artifacts|cron|inbox|profiles|agents|starmap|design-system)(\/|$)/;
+function currentHashPathname() {
+  if (typeof window === "undefined") return "/";
+  const raw = window.location.hash.startsWith("#") ? window.location.hash.slice(1) : window.location.hash;
+  const pathname = (raw.split("?")[0] || "/").trim();
+  return pathname.startsWith("/") ? pathname : `/${pathname}`;
+}
+function isViewingNewChatDraft() {
+  const pathname = currentHashPathname();
+  if (NON_CHAT_PATH_RE.test(pathname)) return false;
+  const storedId = host?.state?.focusedStoredSessionId?.get?.() ?? null;
+  const runtimeId = host?.state?.focusedSessionId?.get?.() ?? null;
+  const busy = Boolean(host?.state?.busy?.get?.());
+  if (busy) return false;
+  return storedId === null && (runtimeId === null || pathname === "/");
+}
 function startBackdropSync(ctx) {
   if (typeof document === "undefined") return () => {
   };
@@ -2245,11 +2312,22 @@ function startBackdropSync(ctx) {
   const cleanups = [];
   let rafId = 0;
   let prevBusy = Boolean(host?.state?.busy?.get?.());
+  let prevOnNewChat = false;
   const isActive = () => isSpaceThemeName(root.dataset.hermesTheme);
+  const maybePlayNewChatAperture = () => {
+    const active = isActive();
+    const onNewChat = active && isViewingNewChatDraft();
+    const enteredNewChat = onNewChat && !prevOnNewChat;
+    prevOnNewChat = onNewChat;
+    if (enteredNewChat && getPrefs().introOnActivate) {
+      spaceBackdrop.playIntro(false);
+    }
+  };
   const syncBackdrop = () => {
     rafId = 0;
     const painted = root.dataset.hermesTheme ?? "";
     if (!isSpaceThemeName(painted)) {
+      prevOnNewChat = false;
       spaceBackdrop.cruise(false);
       spaceBackdrop.hide();
       return;
@@ -2265,6 +2343,7 @@ function startBackdropSync(ctx) {
       effectiveAccent,
       compact
     });
+    maybePlayNewChatAperture();
   };
   const scheduleSync = () => {
     if (!rafId && typeof window !== "undefined") {
@@ -2280,6 +2359,7 @@ function startBackdropSync(ctx) {
     if (active && prefs.warpOnActivity && started) {
       spaceBackdrop.dive();
     }
+    maybePlayNewChatAperture();
   };
   const observer = new MutationObserver(scheduleSync);
   observer.observe(root, {
@@ -2300,6 +2380,35 @@ function startBackdropSync(ctx) {
   }
   if (host?.state?.busy?.subscribe) {
     cleanups.push(host.state.busy.subscribe(syncActivity));
+  }
+  if (host?.state?.focusedStoredSessionId?.subscribe) {
+    cleanups.push(host.state.focusedStoredSessionId.subscribe(() => maybePlayNewChatAperture()));
+  }
+  if (host?.state?.focusedSessionId?.subscribe) {
+    cleanups.push(host.state.focusedSessionId.subscribe(() => maybePlayNewChatAperture()));
+  }
+  if (host?.state?.activeSessionId?.subscribe) {
+    cleanups.push(host.state.activeSessionId.subscribe(() => maybePlayNewChatAperture()));
+  }
+  if (typeof window !== "undefined") {
+    const onRouteOrNewShortcut = () => {
+      maybePlayNewChatAperture();
+    };
+    const onExplicitNewSession = () => {
+      if (isActive() && getPrefs().introOnActivate) {
+        spaceBackdrop.playIntro(false);
+      }
+    };
+    const onWindowClick = (event) => {
+      const target = event.target;
+      if (target instanceof Element && target.closest(".portal-new-session-main") && isActive() && getPrefs().introOnActivate) {
+        spaceBackdrop.playIntro(false);
+      }
+    };
+    cleanups.push(ctx.addEventListener(window, "hashchange", onRouteOrNewShortcut));
+    cleanups.push(ctx.addEventListener(window, "popstate", onRouteOrNewShortcut));
+    cleanups.push(ctx.addEventListener(window, "hermes:new-session-shortcut", onExplicitNewSession));
+    cleanups.push(ctx.addEventListener(window, "click", onWindowClick, true));
   }
   cleanups.push(ctx.setInterval(scheduleSync, 6e5));
   if ((root.dataset.hermesTheme ?? "").startsWith("mercury-space")) {
@@ -2338,6 +2447,17 @@ function buildPaletteCommands() {
           requestTheme2(THEME_NAME);
         }
         spaceBackdrop.dive();
+      }
+    },
+    {
+      id: "mercury.aperture",
+      label: "Mercury: Play Aperture intro",
+      keywords: ["mercury", "space", "aperture", "intro", "shutter", "new chat"],
+      run: () => {
+        if (typeof document !== "undefined" && !isSpaceThemeName(document.documentElement.dataset.hermesTheme)) {
+          requestTheme2(THEME_NAME);
+        }
+        spaceBackdrop.playIntro(true);
       }
     },
     {

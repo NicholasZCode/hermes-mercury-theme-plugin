@@ -290,9 +290,9 @@ function SpaceControls({ showExtended }: { showExtended: boolean }) {
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-            <span style={{ fontSize: '0.8125rem', color: 'var(--ui-text-secondary)' }}>Aperture intro</span>
+            <span style={{ fontSize: '0.8125rem', color: 'var(--ui-text-secondary)' }}>Aperture on new chat</span>
             <Switch
-              aria-label="Play Aperture intro on activation"
+              aria-label="Play Aperture shutter intro on new chat"
               checked={prefs.introOnActivate}
               onCheckedChange={introOnActivate => updatePrefs({ introOnActivate })}
             />

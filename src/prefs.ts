@@ -15,9 +15,9 @@ export interface SpacePrefs {
   ambienceOverride: boolean
   /** Smoked-glass readability veil thickness behind UI surfaces. */
   glass: GlassDepth
-  /** Trigger starfield dive on prompt send and cruise warp while awaiting response. */
+  /** Trigger starfield dive on prompt send. */
   warpOnActivity: boolean
-  /** Play the 2.1s Aperture shutter intro once per app launch when Mercury Space activates. */
+  /** Play the Aperture shutter intro whenever opening a New Chat. */
   introOnActivate: boolean
 }
 
@@ -30,8 +30,8 @@ export const SPACE_ACCENTS: ReadonlyArray<readonly [name: string, hex: string]> 
   ['Amber', '#ffd29a'],
   ['Golden Yellow', '#ffd447'],
   ['Mint', '#9effd8'],
-  ['Neon Green', '#39ff88'],
-  ['Scarlet Red', '#ff4d5e'],
+  ['Neon Green', '#39ff14'],
+  ['Scarlet Red', '#d61118'],
   ['Quicksilver', QUICKSILVER_HEX]
 ] as const
 
