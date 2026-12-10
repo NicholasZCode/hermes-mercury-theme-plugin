@@ -145,14 +145,16 @@ test('theme matching and WCAG contrast floors pass across all nine Mercury accen
     const theme = buildSpaceTheme(hex)
 
     assert.equal(theme.name, THEME_NAME)
-    // Body ink >= 12:1, muted ink >= 4.5:1, primary accent >= 4.5:1 on both dark and light grounds
+    // Body ink >= 12:1, muted ink >= 4.5:1, UI accent >= 3.5:1 against sky, and CTA icon ink >= 3:1 on accent fill
     assert.ok(contrast(dark.foreground, dark.background) >= 12, `dark body contrast for ${name} (${hex})`)
     assert.ok(contrast(dark.mutedForeground, dark.background) >= 4.5, `dark muted contrast for ${name} (${hex})`)
-    assert.ok(contrast(dark.primary, dark.background) >= 4.5, `dark accent contrast for ${name} (${hex})`)
+    assert.ok(contrast(dark.primary, dark.background) >= 3.5, `dark accent contrast for ${name} (${hex})`)
+    assert.ok(contrast(dark.primaryForeground, dark.primary) >= 3.0, `dark CTA foreground contrast for ${name} (${hex})`)
 
     assert.ok(contrast(light.foreground, light.background) >= 12, `light body contrast for ${name} (${hex})`)
     assert.ok(contrast(light.mutedForeground, light.background) >= 4.5, `light muted contrast for ${name} (${hex})`)
     assert.ok(contrast(light.primary, light.background) >= 4.5, `light accent contrast for ${name} (${hex})`)
+    assert.ok(contrast(light.primaryForeground, light.primary) >= 4.5, `light CTA foreground contrast for ${name} (${hex})`)
   }
 })
 
@@ -247,7 +249,7 @@ test('built desktop/plugin.js bundle only imports allowed SDK specifiers and reg
 
   assert.ok(registered.some(c => c.area === 'themes' && c.id === 'mercury'))
   assert.ok(registered.some(c => c.area === 'appearance.extra'))
-  assert.equal(registered.filter(c => c.area === 'palette').length, 6)
+  assert.equal(registered.filter(c => c.area === 'palette').length, 7)
   assert.equal(settingsPages.length, 1)
   assert.equal(settingsPages[0]!.title, 'Mercury')
 

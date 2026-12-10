@@ -1,6 +1,7 @@
 import { createBudgetedLoop, type PluginContext } from '@hermes/plugin-sdk'
 import { type GlassDepth, type SpacePrefs } from './prefs'
 import { Starfield } from './starfield'
+import { darkenForLight, foregroundOnAccent } from './theme'
 
 const LAYER_ID = 'mercury-backdrop'
 const STYLE_ID = 'mercury-backdrop-style'
@@ -8,8 +9,10 @@ const DYNAMIC_STYLE_ID = 'mercury-dynamic-style'
 const INTRO_ID = 'mercury-intro'
 const ROOT_ATTR = 'data-mercury-theme'
 const GLASS_ATTR = 'data-mercury-glass'
+const INTRO_ATTR = 'data-mercury-intro'
 
-const INTRO_DURATION_MS = 2100
+const INTRO_DURATION_MS = 1650
+const INTRO_COOLDOWN_MS = 520
 
 /**
  * Veil opacity and panel translucency presets for the three Glass depth modes:
@@ -160,7 +163,7 @@ const BACKDROP_CSS = `
     rgba(239, 243, 250, 0.86);
 }
 
-/* Aperture shutter intro (Mercury Space Intro C): 2.1s beam split opening onto the waking starfield. */
+/* Aperture shutter intro: horizontal accent beam split opening onto the waking starfield, then fading in UI. */
 #${INTRO_ID} {
   position: fixed;
   inset: 0;
@@ -180,7 +183,7 @@ const BACKDROP_CSS = `
 #${INTRO_ID} > .sp-intro-bottom {
   height: 50%;
   background: #000000;
-  animation: mercury-sp-intro-top 0.78s cubic-bezier(0.75, 0, 0.2, 1) 0.42s both;
+  animation: mercury-sp-intro-top 0.72s cubic-bezier(0.75, 0, 0.2, 1) 0.36s both;
 }
 
 #${INTRO_ID} > .sp-intro-top {
@@ -202,13 +205,13 @@ const BACKDROP_CSS = `
   background: linear-gradient(
     to right,
     transparent,
-    color-mix(in srgb, var(--sp-accent, #8fd3ff) 82%, transparent) 20%,
+    color-mix(in srgb, var(--sp-accent, #8fd3ff) 85%, transparent) 20%,
     rgba(185, 166, 255, 0.82) 80%,
     transparent
   );
   box-shadow:
-    0 0 14px 1px color-mix(in srgb, var(--sp-accent, #8fd3ff) 50%, transparent),
-    0 0 40px 4px color-mix(in srgb, var(--sp-accent, #8fd3ff) 18%, transparent);
+    0 0 14px 1px color-mix(in srgb, var(--sp-accent, #8fd3ff) 55%, transparent),
+    0 0 40px 4px color-mix(in srgb, var(--sp-accent, #8fd3ff) 22%, transparent);
 }
 
 #${INTRO_ID} > .sp-intro-top::after {
@@ -232,9 +235,19 @@ const BACKDROP_CSS = `
     transparent
   );
   box-shadow:
-    0 0 18px 2px color-mix(in srgb, var(--sp-accent, #8fd3ff) 62%, transparent),
-    0 0 60px 8px color-mix(in srgb, var(--sp-accent, #8fd3ff) 22%, transparent);
-  animation: mercury-sp-intro-line 0.85s cubic-bezier(0.6, 0, 0.2, 1) 0.06s both;
+    0 0 18px 2px color-mix(in srgb, var(--sp-accent, #8fd3ff) 66%, transparent),
+    0 0 60px 8px color-mix(in srgb, var(--sp-accent, #8fd3ff) 26%, transparent);
+  animation: mercury-sp-intro-line 0.78s cubic-bezier(0.6, 0, 0.2, 1) 0.04s both;
+}
+
+/* Beat 2: The 3D starfield wakes and decompresses behind the parting shutters. */
+:root[${ROOT_ATTR}][${INTRO_ATTR}] #${LAYER_ID} > canvas.mercury-space-canvas[data-ready] {
+  animation: mercury-sp-intro-field 1.05s cubic-bezier(0.2, 0.8, 0.2, 1) 0.36s both;
+}
+
+/* Beat 3: The UI materializes smoothly right after the shutters reveal open space (stays interactive the whole time). */
+:root[${ROOT_ATTR}][${INTRO_ATTR}] #root {
+  animation: mercury-sp-intro-ui 0.52s ease-out 0.76s both;
 }
 
 @keyframes mercury-sp-intro-line {
@@ -244,16 +257,32 @@ const BACKDROP_CSS = `
 }
 
 @keyframes mercury-sp-intro-top {
+  from { transform: translateY(0); }
   to { transform: translateY(-100%); }
 }
 
 @keyframes mercury-sp-intro-bottom {
+  from { transform: translateY(0); }
   to { transform: translateY(100%); }
+}
+
+@keyframes mercury-sp-intro-field {
+  from { opacity: 0.22; transform: scaleY(1.24) scaleX(1.07); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes mercury-sp-intro-ui {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   #${INTRO_ID} {
     display: none !important;
+  }
+  :root[${ROOT_ATTR}][${INTRO_ATTR}] #${LAYER_ID} > canvas.mercury-space-canvas[data-ready],
+  :root[${ROOT_ATTR}][${INTRO_ATTR}] #root {
+    animation: none !important;
   }
 }
 `
@@ -265,8 +294,6 @@ export interface BackdropUpdate {
   compact: boolean
 }
 
-let introPlayedThisSession = false
-
 class SpaceBackdropManager {
   private ctx: PluginContext | null = null
   private layer: HTMLDivElement | null = null
@@ -275,6 +302,7 @@ class SpaceBackdropManager {
   private dynamicStyleEl: HTMLStyleElement | null = null
   private introEl: HTMLDivElement | null = null
   private clearIntroTimer: (() => void) | null = null
+  private lastIntroAt = 0
   private field: Starfield | null = null
   private reducedMotionQuery: MediaQueryList | null = null
   private offMotion: (() => void) | null = null
@@ -323,18 +351,16 @@ class SpaceBackdropManager {
     } else if (this.field) {
       this.field.update(options)
     }
-
-    if (!introPlayedThisSession) {
-      introPlayedThisSession = true
-      if (state.prefs.introOnActivate && !still) {
-        this.playIntro()
-      }
-    }
   }
 
-  playIntro(): void {
+  playIntro(force = true): void {
     if (this.isReducedMotion() || typeof document === 'undefined') return
+    const now = Date.now()
+    if (!force && now - this.lastIntroAt < INTRO_COOLDOWN_MS) return
+    this.lastIntroAt = now
+
     this.removeIntro()
+    document.documentElement.setAttribute(INTRO_ATTR, '')
     const el = document.createElement('div')
     el.id = INTRO_ID
     el.setAttribute('aria-hidden', 'true')
@@ -365,6 +391,9 @@ class SpaceBackdropManager {
     if (this.introEl) {
       this.introEl.remove()
       this.introEl = null
+    }
+    if (typeof document !== 'undefined') {
+      document.documentElement.removeAttribute(INTRO_ATTR)
     }
   }
 
@@ -432,13 +461,35 @@ class SpaceBackdropManager {
   private applyDynamicTokens(state: BackdropUpdate): void {
     if (!this.dynamicStyleEl) return
     const preset = GLASS_PRESETS[state.prefs.glass] ?? GLASS_PRESETS.balanced
+    const accent = state.effectiveAccent
+    const fg = foregroundOnAccent(accent)
+    const lightAccent = darkenForLight(accent)
     document.documentElement.setAttribute(GLASS_ATTR, state.prefs.glass)
     this.dynamicStyleEl.textContent = `:root[${ROOT_ATTR}] {
-  --sp-accent: ${state.effectiveAccent};
+  --sp-accent: ${accent};
+  --sp-accent-fg: ${fg};
   --sp-stage-tint: ${preset.stageTint};
   --sp-focus-tint: ${preset.focusTint};
   --sp-panel-keep: ${preset.panelKeep};
   --sp-card-keep: ${preset.cardKeep};
+}
+:root.dark[${ROOT_ATTR}][data-shell='portal'] {
+  --portal-raw-accent: ${accent};
+  --portal-raw-accent-on: ${fg};
+  --portal-raw-accent-ink-dark: ${accent};
+  --portal-surface-brand: ${accent};
+  --portal-text-on-brand: ${fg};
+  --portal-composer-cta-fill: ${accent};
+  --portal-composer-cta-ink: ${fg};
+}
+:root:not(.dark)[${ROOT_ATTR}][data-shell='portal'] {
+  --portal-raw-accent: ${lightAccent};
+  --portal-raw-accent-on: #ffffff;
+  --portal-raw-accent-ink-light: ${lightAccent};
+  --portal-surface-brand: ${lightAccent};
+  --portal-text-on-brand: #ffffff;
+  --portal-composer-cta-fill: ${lightAccent};
+  --portal-composer-cta-ink: #ffffff;
 }`
   }
 

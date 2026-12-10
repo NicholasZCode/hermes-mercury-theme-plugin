@@ -31,6 +31,28 @@ import {
 } from './theme'
 import { SpaceAppearanceCard, SpaceSettingsPage } from './ui'
 
+const NON_CHAT_PATH_RE =
+  /^\/(settings|command-center|session-import|connections|capabilities|messaging|webhooks|artifacts|cron|inbox|profiles|agents|starmap|design-system)(\/|$)/
+
+function currentHashPathname(): string {
+  if (typeof window === 'undefined') return '/'
+  const raw = window.location.hash.startsWith('#') ? window.location.hash.slice(1) : window.location.hash
+  const pathname = (raw.split('?')[0] || '/').trim()
+  return pathname.startsWith('/') ? pathname : `/${pathname}`
+}
+
+/** True when the focused view is a fresh New Chat draft (rather than an existing session or non-chat page). */
+function isViewingNewChatDraft(): boolean {
+  const pathname = currentHashPathname()
+  if (NON_CHAT_PATH_RE.test(pathname)) return false
+  const storedId = host?.state?.focusedStoredSessionId?.get?.() ?? null
+  const runtimeId = host?.state?.focusedSessionId?.get?.() ?? null
+  const busy = Boolean(host?.state?.busy?.get?.())
+  if (busy) return false
+  // Either the focused tile/draft has no stored/runtime session id yet, or the primary route explicitly sits at `/` with no stored id.
+  return storedId === null && (runtimeId === null || pathname === '/')
+}
+
 /**
  * Shell-independent backdrop & session-activity controller.
  * Driven directly from `<html data-hermes-theme>` and SDK atoms so it works identically
@@ -44,13 +66,26 @@ function startBackdropSync(ctx: PluginContext): () => void {
   const cleanups: Array<() => void> = []
   let rafId = 0
   let prevBusy = Boolean(host?.state?.busy?.get?.())
+  let prevOnNewChat = false
 
   const isActive = () => isSpaceThemeName(root.dataset.hermesTheme)
+
+  const maybePlayNewChatAperture = () => {
+    const active = isActive()
+    const onNewChat = active && isViewingNewChatDraft()
+    const enteredNewChat = onNewChat && !prevOnNewChat
+    prevOnNewChat = onNewChat
+
+    if (enteredNewChat && getPrefs().introOnActivate) {
+      spaceBackdrop.playIntro(false)
+    }
+  }
 
   const syncBackdrop = () => {
     rafId = 0
     const painted = root.dataset.hermesTheme ?? ''
     if (!isSpaceThemeName(painted)) {
+      prevOnNewChat = false
       spaceBackdrop.cruise(false)
       spaceBackdrop.hide()
       return
@@ -68,6 +103,8 @@ function startBackdropSync(ctx: PluginContext): () => void {
       effectiveAccent,
       compact
     })
+
+    maybePlayNewChatAperture()
   }
 
   const scheduleSync = () => {
@@ -89,6 +126,7 @@ function startBackdropSync(ctx: PluginContext): () => void {
     if (active && prefs.warpOnActivity && started) {
       spaceBackdrop.dive()
     }
+    maybePlayNewChatAperture()
   }
 
   const observer = new MutationObserver(scheduleSync)
@@ -112,6 +150,41 @@ function startBackdropSync(ctx: PluginContext): () => void {
   }
   if (host?.state?.busy?.subscribe) {
     cleanups.push(host.state.busy.subscribe(syncActivity))
+  }
+  if (host?.state?.focusedStoredSessionId?.subscribe) {
+    cleanups.push(host.state.focusedStoredSessionId.subscribe(() => maybePlayNewChatAperture()))
+  }
+  if (host?.state?.focusedSessionId?.subscribe) {
+    cleanups.push(host.state.focusedSessionId.subscribe(() => maybePlayNewChatAperture()))
+  }
+  if (host?.state?.activeSessionId?.subscribe) {
+    cleanups.push(host.state.activeSessionId.subscribe(() => maybePlayNewChatAperture()))
+  }
+
+  if (typeof window !== 'undefined') {
+    const onRouteOrNewShortcut = () => {
+      maybePlayNewChatAperture()
+    }
+    const onExplicitNewSession = () => {
+      if (isActive() && getPrefs().introOnActivate) {
+        spaceBackdrop.playIntro(false)
+      }
+    }
+    const onWindowClick = (event: Event) => {
+      const target = event.target
+      if (
+        target instanceof Element &&
+        target.closest('.portal-new-session-main') &&
+        isActive() &&
+        getPrefs().introOnActivate
+      ) {
+        spaceBackdrop.playIntro(false)
+      }
+    }
+    cleanups.push(ctx.addEventListener(window, 'hashchange', onRouteOrNewShortcut))
+    cleanups.push(ctx.addEventListener(window, 'popstate', onRouteOrNewShortcut))
+    cleanups.push(ctx.addEventListener(window, 'hermes:new-session-shortcut', onExplicitNewSession))
+    cleanups.push(ctx.addEventListener(window, 'click', onWindowClick, true))
   }
 
   cleanups.push(ctx.setInterval(scheduleSync, 600_000))
@@ -156,6 +229,17 @@ function buildPaletteCommands(): Array<{ id: string; area: string; data: Palette
           requestTheme(THEME_NAME)
         }
         spaceBackdrop.dive()
+      }
+    },
+    {
+      id: 'mercury.aperture',
+      label: 'Mercury: Play Aperture intro',
+      keywords: ['mercury', 'space', 'aperture', 'intro', 'shutter', 'new chat'],
+      run: () => {
+        if (typeof document !== 'undefined' && !isSpaceThemeName(document.documentElement.dataset.hermesTheme)) {
+          requestTheme(THEME_NAME)
+        }
+        spaceBackdrop.playIntro(true)
       }
     },
     {
