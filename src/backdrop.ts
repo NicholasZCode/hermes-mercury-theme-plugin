@@ -1,7 +1,7 @@
 import { createBudgetedLoop, type PluginContext } from '@hermes/plugin-sdk'
 import { type GlassDepth, type SpacePrefs } from './prefs'
 import { Starfield } from './starfield'
-import { darkenForLight, foregroundOnAccent } from './theme'
+import { darkenForLight, foregroundOnAccent, liftInkForDark } from './theme'
 
 const LAYER_ID = 'mercury-backdrop'
 const STYLE_ID = 'mercury-backdrop-style'
@@ -463,6 +463,7 @@ class SpaceBackdropManager {
     const preset = GLASS_PRESETS[state.prefs.glass] ?? GLASS_PRESETS.balanced
     const accent = state.effectiveAccent
     const fg = foregroundOnAccent(accent)
+    const darkInk = liftInkForDark(accent)
     const lightAccent = darkenForLight(accent)
     document.documentElement.setAttribute(GLASS_ATTR, state.prefs.glass)
     this.dynamicStyleEl.textContent = `:root[${ROOT_ATTR}] {
@@ -476,7 +477,7 @@ class SpaceBackdropManager {
 :root.dark[${ROOT_ATTR}][data-shell='portal'] {
   --portal-raw-accent: ${accent};
   --portal-raw-accent-on: ${fg};
-  --portal-raw-accent-ink-dark: ${accent};
+  --portal-raw-accent-ink-dark: ${darkInk};
   --portal-surface-brand: ${accent};
   --portal-text-on-brand: ${fg};
   --portal-composer-cta-fill: ${accent};

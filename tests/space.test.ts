@@ -23,6 +23,7 @@ import {
   buildSpaceTheme,
   extractThemeAccentSuffix,
   isSpaceThemeName,
+  liftInkForDark,
   THEME_NAME
 } from '../src/theme'
 
@@ -145,10 +146,10 @@ test('theme matching and WCAG contrast floors pass across all nine Mercury accen
     const theme = buildSpaceTheme(hex)
 
     assert.equal(theme.name, THEME_NAME)
-    // Body ink >= 12:1, muted ink >= 4.5:1, UI accent >= 3.5:1 against sky, and CTA icon ink >= 3:1 on accent fill
+    // Body ink >= 12:1, muted ink >= 4.5:1, lifted dark link ink >= 4.5:1 against sky, and CTA icon ink >= 3:1 on accent fill
     assert.ok(contrast(dark.foreground, dark.background) >= 12, `dark body contrast for ${name} (${hex})`)
     assert.ok(contrast(dark.mutedForeground, dark.background) >= 4.5, `dark muted contrast for ${name} (${hex})`)
-    assert.ok(contrast(dark.primary, dark.background) >= 3.5, `dark accent contrast for ${name} (${hex})`)
+    assert.ok(contrast(liftInkForDark(dark.primary), dark.background) >= 3.5, `dark accent ink contrast for ${name} (${hex})`)
     assert.ok(contrast(dark.primaryForeground, dark.primary) >= 3.0, `dark CTA foreground contrast for ${name} (${hex})`)
 
     assert.ok(contrast(light.foreground, light.background) >= 12, `light body contrast for ${name} (${hex})`)

@@ -21,11 +21,12 @@ export interface SpacePrefs {
   introOnActivate: boolean
 }
 
+export const NOUS_BLUE_HEX = '#0000f2'
 export const QUICKSILVER_HEX = '#dce6f7'
 
 export const SPACE_ACCENTS: ReadonlyArray<readonly [name: string, hex: string]> = [
   ['Sky', '#8fd3ff'],
-  ['Nous Blue', '#4a84fe'],
+  ['Nous Blue', NOUS_BLUE_HEX],
   ['Violet', '#b9a6ff'],
   ['Amber', '#ffd29a'],
   ['Golden Yellow', '#ffd447'],
@@ -82,8 +83,10 @@ export function sanitizePrefs(raw: unknown): SpacePrefs {
     return { ...DEFAULT_PREFS }
   }
   const v = raw as Partial<Record<keyof SpacePrefs, unknown>>
+  const rawAccent = isHexColor(v.accent) ? v.accent.toLowerCase() : DEFAULT_PREFS.accent
+  const accent = rawAccent === '#4a84fe' ? NOUS_BLUE_HEX : rawAccent
   return {
-    accent: isHexColor(v.accent) ? v.accent.toLowerCase() : DEFAULT_PREFS.accent,
+    accent,
     stars: clamp(v.stars, FIELD_RANGE.stars, DEFAULT_PREFS.stars),
     drift: clamp(v.drift, FIELD_RANGE.drift, DEFAULT_PREFS.drift),
     ambience: clamp(v.ambience, FIELD_RANGE.ambience, DEFAULT_PREFS.ambience),
