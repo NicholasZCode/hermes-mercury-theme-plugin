@@ -125,17 +125,18 @@ test('starfield math helpers handle night, balanced, and luminous ambience stops
   assert.equal(starCount(5, false), 7000)
 })
 
-test('theme matching and WCAG contrast floors pass across all four Space accents', () => {
-  assert.equal(isSpaceThemeName('mercury-space'), true)
-  assert.equal(isSpaceThemeName('mercury-space-dark'), true)
-  assert.equal(isSpaceThemeName('mercury-space-light'), true)
-  assert.equal(isSpaceThemeName('mercury-space-accent-ff8800'), true)
+test('theme matching and WCAG contrast floors pass across all four Mercury accents', () => {
+  assert.equal(isSpaceThemeName('mercury'), true)
+  assert.equal(isSpaceThemeName('mercury-dark'), true)
+  assert.equal(isSpaceThemeName('mercury-light'), true)
+  assert.equal(isSpaceThemeName('mercury-accent-ff8800'), true)
+  assert.equal(isSpaceThemeName('mercury-space'), false)
   assert.equal(isSpaceThemeName('ultramarine'), false)
   assert.equal(isSpaceThemeName(null), false)
 
-  assert.equal(extractThemeAccentSuffix('mercury-space-accent-B9A6FF'), '#b9a6ff')
-  assert.equal(extractThemeAccentSuffix('mercury-space-accent-9effd8-dark'), '#9effd8')
-  assert.equal(extractThemeAccentSuffix('mercury-space'), null)
+  assert.equal(extractThemeAccentSuffix('mercury-accent-B9A6FF'), '#b9a6ff')
+  assert.equal(extractThemeAccentSuffix('mercury-accent-9effd8-dark'), '#9effd8')
+  assert.equal(extractThemeAccentSuffix('mercury'), null)
 
   for (const [, hex] of SPACE_ACCENTS) {
     const dark = buildDarkColors(hex)
@@ -175,7 +176,7 @@ test('built desktop/plugin.js bundle only imports allowed SDK specifiers and reg
     export const requestTheme = () => true;
     export const createBudgetedLoop = () => ({ dispose() {}, isDormant: () => false, wake() {} });
     export const haptic = () => {};
-    export const useTheme = () => ({ theme: { name: 'mercury-space' }, themeName: 'mercury-space', resolvedMode: 'dark', setTheme() {}, setMode() {}, availableThemes: [] });
+    export const useTheme = () => ({ theme: { name: 'mercury' }, themeName: 'mercury', resolvedMode: 'dark', setTheme() {}, setMode() {}, availableThemes: [] });
     export const useValue = (a) => a.get();
     export const Badge = 'span';
     export const Button = 'button';
@@ -207,8 +208,8 @@ test('built desktop/plugin.js bundle only imports allowed SDK specifiers and reg
     .replace(/from\s*["']react["']/g, `from "${reactShim}"`)
 
   const mod = await import(toDataUri(rewritten))
-  assert.equal(mod.default.id, 'mercury-space')
-  assert.equal(mod.default.name, 'Mercury Space')
+  assert.equal(mod.default.id, 'mercury')
+  assert.equal(mod.default.name, 'Mercury')
 
   const registered: Array<{ id: string; area: string; data?: unknown }> = []
   const settingsPages: Array<{ id: string; title: string }> = []
@@ -216,7 +217,7 @@ test('built desktop/plugin.js bundle only imports allowed SDK specifiers and reg
   const store = new Map<string, unknown>()
 
   mod.default.register({
-    source: 'plugin:mercury-space',
+    source: 'plugin:mercury',
     storage: {
       get: (k: string, fb: unknown) => (store.has(k) ? store.get(k) : fb),
       set: (k: string, v: unknown) => store.set(k, v),
@@ -243,10 +244,11 @@ test('built desktop/plugin.js bundle only imports allowed SDK specifiers and reg
     addEventListener: () => () => {}
   })
 
-  assert.ok(registered.some(c => c.area === 'themes' && c.id === 'mercury-space'))
+  assert.ok(registered.some(c => c.area === 'themes' && c.id === 'mercury'))
   assert.ok(registered.some(c => c.area === 'appearance.extra'))
   assert.equal(registered.filter(c => c.area === 'palette').length, 6)
   assert.equal(settingsPages.length, 1)
+  assert.equal(settingsPages[0]!.title, 'Mercury')
 
   // Execute every palette command cleanly and verify accent cycle re-registers theme
   for (const cmd of registered.filter(c => c.area === 'palette')) {

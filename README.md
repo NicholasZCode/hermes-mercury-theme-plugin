@@ -1,6 +1,6 @@
-# Mercury Space — Theme Plugin for Hermes Desktop
+# Mercury — Theme Plugin for Hermes Desktop
 
-**Mercury Space** brings Mercury's interactive 3D sky-sphere starfield, fractal deep-field zoom, lunar-phase ambience, Sora typography, and smoked-glass panels to **Hermes Desktop** (both the redesigned Portal interface and the Classic interface).
+**Mercury** brings an interactive 3D sky-sphere starfield, fractal deep-field zoom, lunar-phase ambience, Sora typography, and smoked-glass panels to **Hermes Desktop** (both the redesigned Portal interface and the Classic interface).
 
 ## Highlights
 
@@ -14,9 +14,8 @@
     - **Hover** open sky to illuminate faint pointer constellations.
     - **Double-click** open sky to smoothly reset zoom back to $1\times$.
     - **Hold `Alt`** to orbit or zoom from anywhere in the window.
-- **Live Agent Warp & Dive**
-  - **Dive** burst when you send a prompt (`host.state.busy` start).
-  - **Cruise warp** while waiting on an agent response (`host.state.awaitingResponse` > 120 ms).
+- **Dive on Message Send**
+  - Brief ~0.9-second forward star-warp **Dive** pulse when you send a prompt (`host.state.busy` start), settling smoothly back to pinpoint stars.
 - **Real-Time Lunar Ambience**
   - Sky brightness, nebula density, and airglow follow tonight's astronomical **Moon illumination** (`0%` pitch-black New Moon → `100%` luminous indigo Full Moon), recalculated locally with zero network requests.
   - Toggle **Manual ambience** anytime to dial in your exact sky glow (`0% – 100%`).
@@ -26,7 +25,7 @@
 - **Aperture Shutter Intro**
   - Optional 2.1-second horizontal beam split on first activation per launch (`prefers-reduced-motion` aware).
 - **Companion CLI / TUI Skin**
-  - Includes [`skins/mercury-space.yaml`](skins/mercury-space.yaml) for matching terminal colors.
+  - Includes [`skins/mercury.yaml`](skins/mercury.yaml) for matching terminal colors.
 
 ---
 
@@ -42,52 +41,52 @@ hermes plugins install https://github.com/NicholasZCode/hermes-mercury-theme-plu
 
 Then in **Hermes Desktop**:
 
-1. Open **Hermes Market → Plugins** (or **Settings → Plugins** / **Capabilities → Plugins**) and enable **Mercury Space** (**Desktop** switch).
-2. Switch to the theme from **Settings → Appearance → Theme → Mercury Space**, via `⌘K` / `Ctrl+K` (**Mercury Space: Apply theme**), or by typing `/skin mercury-space` in chat.
+1. Open **Hermes Market → Plugins** (or **Settings → Plugins** / **Capabilities → Plugins**) and enable **Mercury** (**Desktop** switch).
+2. Switch to the theme from **Settings → Appearance → Theme → Mercury**, via `⌘K` / `Ctrl+K` (**Mercury: Apply theme**), or by typing `/skin mercury` in chat.
 
 ### Local Development / Side-Load
 
 ```bash
 npm install
 npm run check          # tsc + unit/bundle tests + esbuild -> desktop/plugin.js
-npm run install:local  # copies desktop/plugin.js into $HERMES_HOME/desktop-plugins/mercury-space/
+npm run install:local  # copies desktop/plugin.js into $HERMES_HOME/desktop-plugins/mercury/
 ```
 
 After running `npm run install:local`, open Hermes Desktop and run `⌘K` / `Ctrl+K` → **Reload desktop plugins**.
 
 ### Optional Companion CLI / TUI Skin
 
-To match your terminal (`hermes` CLI / TUI) to Mercury Space:
+To match your terminal (`hermes` CLI / TUI) to Mercury:
 
 ```bash
 mkdir -p ~/.hermes/skins
-cp skins/mercury-space.yaml ~/.hermes/skins/mercury-space.yaml
-hermes config set display.skin mercury-space
+cp skins/mercury.yaml ~/.hermes/skins/mercury.yaml
+hermes config set display.skin mercury
 ```
 
 ---
 
 ## Controls & Command Palette
 
-- **Settings → Appearance**: Compact **Mercury Space** card (shows live lunar phase & illumination; expands when active to reveal Accent swatches, Stars, Drift, Ambience, and Glass depth).
-- **Settings → Plugins → Mercury Space**: Full control panel including **Warp on send & load**, **Aperture intro**, **Dive**, **Reset zoom**, **Replay intro**, and **Reset defaults**.
+- **Settings → Appearance**: Compact **Mercury** card (shows live lunar phase & illumination; expands when active to reveal Accent swatches, Stars, Drift, Ambience, and Glass depth).
+- **Settings → Plugins → Mercury**: Full control panel including **Dive on message send**, **Aperture intro**, **Dive**, **Reset zoom**, **Replay intro**, and **Reset defaults**.
 - **Command Palette (`⌘K` / `Ctrl+K`)**:
-  - `Mercury Space: Apply theme`
-  - `Mercury Space: Trigger warp dive`
-  - `Mercury Space: Reset starfield zoom`
-  - `Mercury Space: Cycle accent (Sky, Violet, Amber, Mint)`
-  - `Mercury Space: Cycle glass depth (Clear, Balanced, Deep)`
-  - `Mercury Space: Toggle moon ambience override`
+  - `Mercury: Apply theme`
+  - `Mercury: Trigger warp dive`
+  - `Mercury: Reset starfield zoom`
+  - `Mercury: Cycle accent (Sky, Violet, Amber, Mint)`
+  - `Mercury: Cycle glass depth (Clear, Balanced, Deep)`
+  - `Mercury: Toggle moon ambience override`
 
 ---
 
 ## Disclosure (Hermes Plugin Catalog Rule 13)
 
 - **Theme-only Desktop plugin** (`provides_tools: []`, `provides_hooks: []`): runs no Python code, spawns no processes, reads no credentials or files, and makes no telemetry or API requests.
-- **DOM & Styles**: registers exclusively through `@hermes/plugin-sdk` (`THEMES_AREA`, `APPEARANCE_AREAS.extra`, `PALETTE_AREA`, `ctx.registerSettingsPage`, `createBudgetedLoop`, `ctx.storage`). While `mercury-space` is the active theme, it mounts one fixed background layer (`#mercury-space-backdrop`, containing a 2D `<canvas>` and readability veil), two `<style>` elements clearing Desktop's stage/canvas fills via `--portal-*` / `--ui-*` tokens, and an optional 2.1s `#mercury-space-intro` shutter overlay on activation. Switching to any other theme or disabling the plugin removes all injected elements and attributes immediately.
+- **DOM & Styles**: registers exclusively through `@hermes/plugin-sdk` (`THEMES_AREA`, `APPEARANCE_AREAS.extra`, `PALETTE_AREA`, `ctx.registerSettingsPage`, `createBudgetedLoop`, `ctx.storage`). While `mercury` is the active theme, it mounts one fixed background layer (`#mercury-backdrop`, containing a 2D `<canvas>` and readability veil), two `<style>` elements clearing Desktop's stage/canvas fills via `--portal-*` / `--ui-*` tokens, and an optional 2.1s `#mercury-intro` shutter overlay on activation. Switching to any other theme or disabling the plugin removes all injected elements and attributes immediately.
 - **Fonts**: `Sora` (weights 200–500, SIL OFL 1.1) loads from Google Fonts through Hermes Desktop's standard `DesktopTheme.typography.fontUrl`; offline, typography falls back cleanly to Hermes Desktop's bundled `Mona Sans`.
 - **Input & Motion**: listens to pointer, wheel, and double-click events on `window` while active to drive sky orbit, deep-field zoom, and click ripples on non-interactive open surfaces (coordinates stay in memory only and are never recorded). Animations pause automatically when the window is hidden/minimized and render a single still frame under `prefers-reduced-motion: reduce`.
-- **Storage**: user preferences (accent, star density, drift, lunar ambience override, glass depth, warp/intro toggles) are stored locally in plugin-scoped `ctx.storage` (`hermes.plugin.mercury-space.*`).
+- **Storage**: user preferences (accent, star density, drift, lunar ambience override, glass depth, dive/intro toggles) are stored locally in plugin-scoped `ctx.storage` (`hermes.plugin.mercury.*`).
 
 ## License
 

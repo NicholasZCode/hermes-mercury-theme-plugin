@@ -2,12 +2,12 @@ import { createBudgetedLoop, type PluginContext } from '@hermes/plugin-sdk'
 import { type GlassDepth, type SpacePrefs } from './prefs'
 import { Starfield } from './starfield'
 
-const LAYER_ID = 'mercury-space-backdrop'
-const STYLE_ID = 'mercury-space-backdrop-style'
-const DYNAMIC_STYLE_ID = 'mercury-space-dynamic-style'
-const INTRO_ID = 'mercury-space-intro'
-const ROOT_ATTR = 'data-mercury-space'
-const GLASS_ATTR = 'data-mercury-space-glass'
+const LAYER_ID = 'mercury-backdrop'
+const STYLE_ID = 'mercury-backdrop-style'
+const DYNAMIC_STYLE_ID = 'mercury-dynamic-style'
+const INTRO_ID = 'mercury-intro'
+const ROOT_ATTR = 'data-mercury-theme'
+const GLASS_ATTR = 'data-mercury-glass'
 
 const INTRO_DURATION_MS = 2100
 
@@ -36,9 +36,20 @@ const BACKDROP_CSS = `
   background: transparent !important;
 }
 
-:root[${ROOT_ATTR}] body > div,
+/* Clear ONLY the React app root and shell wrapper — never Radix portals (body > div) such as Cmd+K or dialogs! */
+:root[${ROOT_ATTR}] #root,
+:root[${ROOT_ATTR}] #root > div,
 :root[${ROOT_ATTR}] [data-contrib-shell] {
   background-color: transparent !important;
+}
+
+/* Keep floating HUDs (Cmd+K command palette, session switcher) crisp and opaque over underlying chat text. */
+:root.dark[${ROOT_ATTR}] .hermes-floating-surface {
+  background-color: rgba(6, 9, 22, 0.96) !important;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72);
 }
 
 :root[${ROOT_ATTR}][data-space-field-grab='on'],

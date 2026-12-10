@@ -351,7 +351,7 @@ export function SpaceAppearanceCard() {
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           <span style={{ fontWeight: 600, fontSize: '0.875rem', color: 'var(--ui-text-primary)' }}>
-            Mercury Space
+            Mercury
           </span>
           <Badge variant="secondary">
             {moon.name} · {moon.pct}%
@@ -423,7 +423,7 @@ export function SpaceSettingsPage() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <span style={{ fontWeight: 600, fontSize: '1rem', color: 'var(--ui-text-primary)' }}>
-              Mercury Space
+              Mercury
             </span>
             <Badge variant={active ? 'default' : 'secondary'}>{active ? 'Active' : 'Inactive'}</Badge>
           </div>

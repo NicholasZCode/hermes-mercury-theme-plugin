@@ -990,12 +990,12 @@ var Starfield = class {
 };
 
 // src/backdrop.ts
-var LAYER_ID = "mercury-space-backdrop";
-var STYLE_ID = "mercury-space-backdrop-style";
-var DYNAMIC_STYLE_ID = "mercury-space-dynamic-style";
-var INTRO_ID = "mercury-space-intro";
-var ROOT_ATTR = "data-mercury-space";
-var GLASS_ATTR = "data-mercury-space-glass";
+var LAYER_ID = "mercury-backdrop";
+var STYLE_ID = "mercury-backdrop-style";
+var DYNAMIC_STYLE_ID = "mercury-dynamic-style";
+var INTRO_ID = "mercury-intro";
+var ROOT_ATTR = "data-mercury-theme";
+var GLASS_ATTR = "data-mercury-glass";
 var INTRO_DURATION_MS = 2100;
 var GLASS_PRESETS = {
   clear: { stageTint: "8%", focusTint: "18%", panelKeep: "42%", cardKeep: "52%" },
@@ -1015,9 +1015,20 @@ var BACKDROP_CSS = `
   background: transparent !important;
 }
 
-:root[${ROOT_ATTR}] body > div,
+/* Clear ONLY the React app root and shell wrapper \u2014 never Radix portals (body > div) such as Cmd+K or dialogs! */
+:root[${ROOT_ATTR}] #root,
+:root[${ROOT_ATTR}] #root > div,
 :root[${ROOT_ATTR}] [data-contrib-shell] {
   background-color: transparent !important;
+}
+
+/* Keep floating HUDs (Cmd+K command palette, session switcher) crisp and opaque over underlying chat text. */
+:root.dark[${ROOT_ATTR}] .hermes-floating-surface {
+  background-color: rgba(6, 9, 22, 0.96) !important;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72);
 }
 
 :root[${ROOT_ATTR}][data-space-field-grab='on'],
@@ -1528,9 +1539,9 @@ function resolveAmbience(prefs, nowMs = Date.now()) {
 }
 
 // src/theme.ts
-var PLUGIN_ID = "mercury-space";
-var PLUGIN_LABEL = "Mercury Space";
-var THEME_NAME = "mercury-space";
+var PLUGIN_ID = "mercury";
+var PLUGIN_LABEL = "Mercury";
+var THEME_NAME = "mercury";
 function isSpaceThemeName(name) {
   if (!name) return false;
   const normalized = name.replace(/-(light|dark)$/, "");
@@ -1671,8 +1682,8 @@ function buildLightTerminal(accentHex) {
     brightWhite: "#0b1024"
   };
 }
-var T = `:root:is([data-hermes-theme="${THEME_NAME}"], [data-hermes-theme^="${THEME_NAME}-accent-"], [data-hermes-theme^="${THEME_NAME}-"])`;
-var P = `:root:root[data-shell='portal'][data-custom-skin]:is([data-hermes-theme="${THEME_NAME}"], [data-hermes-theme^="${THEME_NAME}-accent-"], [data-hermes-theme^="${THEME_NAME}-"])`;
+var T = `:root:is([data-hermes-theme="${THEME_NAME}"], [data-hermes-theme^="${THEME_NAME}-accent-"], [data-hermes-theme="${THEME_NAME}-dark"], [data-hermes-theme="${THEME_NAME}-light"])`;
+var P = `:root:root[data-shell='portal'][data-custom-skin]:is([data-hermes-theme="${THEME_NAME}"], [data-hermes-theme^="${THEME_NAME}-accent-"], [data-hermes-theme="${THEME_NAME}-dark"], [data-hermes-theme="${THEME_NAME}-light"])`;
 var SPACE_CUSTOM_CSS = `
 /* \u2550\u2550\u2550 Mercury Space \u2014 SDK token & variable styling (zero internal DOM selectors) \u2550\u2550\u2550 */
 
@@ -2073,7 +2084,7 @@ function SpaceAppearanceCard() {
       children: [
         /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }, children: [
           /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }, children: [
-            /* @__PURE__ */ jsx("span", { style: { fontWeight: 600, fontSize: "0.875rem", color: "var(--ui-text-primary)" }, children: "Mercury Space" }),
+            /* @__PURE__ */ jsx("span", { style: { fontWeight: 600, fontSize: "0.875rem", color: "var(--ui-text-primary)" }, children: "Mercury" }),
             /* @__PURE__ */ jsxs(Badge, { variant: "secondary", children: [
               moon.name,
               " \xB7 ",
@@ -2142,7 +2153,7 @@ function SpaceSettingsPage() {
         /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }, children: [
           /* @__PURE__ */ jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 4 }, children: [
             /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", gap: 8 }, children: [
-              /* @__PURE__ */ jsx("span", { style: { fontWeight: 600, fontSize: "1rem", color: "var(--ui-text-primary)" }, children: "Mercury Space" }),
+              /* @__PURE__ */ jsx("span", { style: { fontWeight: 600, fontSize: "1rem", color: "var(--ui-text-primary)" }, children: "Mercury" }),
               /* @__PURE__ */ jsx(Badge, { variant: active ? "default" : "secondary", children: active ? "Active" : "Inactive" })
             ] }),
             /* @__PURE__ */ jsxs("span", { style: { fontSize: "0.75rem", color: "var(--ui-text-tertiary)" }, children: [
@@ -2263,6 +2274,11 @@ function startBackdropSync(ctx) {
     cleanups.push(host.state.busy.subscribe(syncActivity));
   }
   cleanups.push(ctx.setInterval(scheduleSync, 6e5));
+  if ((root.dataset.hermesTheme ?? "").startsWith("mercury-space")) {
+    ctx.setTimeout(() => {
+      requestTheme2(THEME_NAME);
+    }, 32);
+  }
   syncBackdrop();
   return () => {
     if (rafId && typeof window !== "undefined") {
@@ -2278,17 +2294,17 @@ function startBackdropSync(ctx) {
 function buildPaletteCommands() {
   const commands = [
     {
-      id: "mercury-space.apply",
-      label: "Mercury Space: Apply theme",
-      keywords: ["space", "mercury", "starfield", "theme", "stars"],
+      id: "mercury.apply",
+      label: "Mercury: Apply theme",
+      keywords: ["mercury", "space", "starfield", "theme", "stars"],
       run: () => {
         requestTheme2(THEME_NAME);
       }
     },
     {
-      id: "mercury-space.dive",
-      label: "Mercury Space: Trigger warp dive",
-      keywords: ["space", "warp", "dive", "stars", "hyperdrive"],
+      id: "mercury.dive",
+      label: "Mercury: Trigger warp dive",
+      keywords: ["mercury", "space", "warp", "dive", "stars", "hyperdrive"],
       run: () => {
         if (typeof document !== "undefined" && !isSpaceThemeName(document.documentElement.dataset.hermesTheme)) {
           requestTheme2(THEME_NAME);
@@ -2297,17 +2313,17 @@ function buildPaletteCommands() {
       }
     },
     {
-      id: "mercury-space.reset-zoom",
-      label: "Mercury Space: Reset starfield zoom",
-      keywords: ["space", "zoom", "reset", "starfield"],
+      id: "mercury.reset-zoom",
+      label: "Mercury: Reset starfield zoom",
+      keywords: ["mercury", "space", "zoom", "reset", "starfield"],
       run: () => {
         spaceBackdrop.resetZoom();
       }
     },
     {
-      id: "mercury-space.cycle-accent",
-      label: "Mercury Space: Cycle accent (Sky, Violet, Amber, Mint)",
-      keywords: ["space", "accent", "color", "sky", "violet", "amber", "mint"],
+      id: "mercury.cycle-accent",
+      label: "Mercury: Cycle accent (Sky, Violet, Amber, Mint)",
+      keywords: ["mercury", "space", "accent", "color", "sky", "violet", "amber", "mint"],
       run: () => {
         const current = getPrefs().accent.toLowerCase();
         const idx = SPACE_ACCENTS.findIndex(([, hex]) => hex.toLowerCase() === current);
@@ -2326,9 +2342,9 @@ function buildPaletteCommands() {
       }
     },
     {
-      id: "mercury-space.cycle-glass",
-      label: "Mercury Space: Cycle glass depth (Clear, Balanced, Deep)",
-      keywords: ["space", "glass", "veil", "blur", "opacity"],
+      id: "mercury.cycle-glass",
+      label: "Mercury: Cycle glass depth (Clear, Balanced, Deep)",
+      keywords: ["mercury", "space", "glass", "veil", "blur", "opacity"],
       run: () => {
         const current = getPrefs().glass;
         const idx = GLASS_LEVELS.findIndex(([id]) => id === current);
@@ -2343,9 +2359,9 @@ function buildPaletteCommands() {
       }
     },
     {
-      id: "mercury-space.toggle-moon",
-      label: "Mercury Space: Toggle moon ambience override",
-      keywords: ["space", "moon", "lunar", "ambience", "sky"],
+      id: "mercury.toggle-moon",
+      label: "Mercury: Toggle moon ambience override",
+      keywords: ["mercury", "space", "moon", "lunar", "ambience", "sky"],
       run: () => {
         const cur = getPrefs();
         const nextOverride = !cur.ambienceOverride;

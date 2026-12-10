@@ -6,12 +6,12 @@ import type {
 } from '@hermes/plugin-sdk'
 import { hexRgb } from './starfield'
 
-export const PLUGIN_ID = 'mercury-space'
-export const PLUGIN_LABEL = 'Mercury Space'
-export const THEME_NAME = 'mercury-space'
+export const PLUGIN_ID = 'mercury'
+export const PLUGIN_LABEL = 'Mercury'
+export const THEME_NAME = 'mercury'
 
 /**
- * True when the painted theme name resolves to Mercury Space (including light/dark suffixes
+ * True when the painted theme name resolves to Mercury (including light/dark suffixes
  * or Desktop's `-accent-<hex>` retint copies).
  */
 export function isSpaceThemeName(name: string | null | undefined): boolean {
@@ -167,8 +167,8 @@ export function buildLightTerminal(accentHex: string): DesktopTerminalPalette {
   }
 }
 
-const T = `:root:is([data-hermes-theme="${THEME_NAME}"], [data-hermes-theme^="${THEME_NAME}-accent-"], [data-hermes-theme^="${THEME_NAME}-"])`
-const P = `:root:root[data-shell='portal'][data-custom-skin]:is([data-hermes-theme="${THEME_NAME}"], [data-hermes-theme^="${THEME_NAME}-accent-"], [data-hermes-theme^="${THEME_NAME}-"])`
+const T = `:root:is([data-hermes-theme="${THEME_NAME}"], [data-hermes-theme^="${THEME_NAME}-accent-"], [data-hermes-theme="${THEME_NAME}-dark"], [data-hermes-theme="${THEME_NAME}-light"])`
+const P = `:root:root[data-shell='portal'][data-custom-skin]:is([data-hermes-theme="${THEME_NAME}"], [data-hermes-theme^="${THEME_NAME}-accent-"], [data-hermes-theme="${THEME_NAME}-dark"], [data-hermes-theme="${THEME_NAME}-light"])`
 
 export const SPACE_CUSTOM_CSS = `
 /* ═══ Mercury Space — SDK token & variable styling (zero internal DOM selectors) ═══ */

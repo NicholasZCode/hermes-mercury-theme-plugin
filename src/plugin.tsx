@@ -116,6 +116,13 @@ function startBackdropSync(ctx: PluginContext): () => void {
 
   cleanups.push(ctx.setInterval(scheduleSync, 600_000))
 
+  // Smoothly migrate if the previous preview slug `mercury-space` was active.
+  if ((root.dataset.hermesTheme ?? '').startsWith('mercury-space')) {
+    ctx.setTimeout(() => {
+      requestTheme(THEME_NAME)
+    }, 32)
+  }
+
   syncBackdrop()
 
   return () => {
@@ -133,17 +140,17 @@ function startBackdropSync(ctx: PluginContext): () => void {
 function buildPaletteCommands(): Array<{ id: string; area: string; data: PaletteContribution }> {
   const commands: PaletteContribution[] = [
     {
-      id: 'mercury-space.apply',
-      label: 'Mercury Space: Apply theme',
-      keywords: ['space', 'mercury', 'starfield', 'theme', 'stars'],
+      id: 'mercury.apply',
+      label: 'Mercury: Apply theme',
+      keywords: ['mercury', 'space', 'starfield', 'theme', 'stars'],
       run: () => {
         requestTheme(THEME_NAME)
       }
     },
     {
-      id: 'mercury-space.dive',
-      label: 'Mercury Space: Trigger warp dive',
-      keywords: ['space', 'warp', 'dive', 'stars', 'hyperdrive'],
+      id: 'mercury.dive',
+      label: 'Mercury: Trigger warp dive',
+      keywords: ['mercury', 'space', 'warp', 'dive', 'stars', 'hyperdrive'],
       run: () => {
         if (typeof document !== 'undefined' && !isSpaceThemeName(document.documentElement.dataset.hermesTheme)) {
           requestTheme(THEME_NAME)
@@ -152,17 +159,17 @@ function buildPaletteCommands(): Array<{ id: string; area: string; data: Palette
       }
     },
     {
-      id: 'mercury-space.reset-zoom',
-      label: 'Mercury Space: Reset starfield zoom',
-      keywords: ['space', 'zoom', 'reset', 'starfield'],
+      id: 'mercury.reset-zoom',
+      label: 'Mercury: Reset starfield zoom',
+      keywords: ['mercury', 'space', 'zoom', 'reset', 'starfield'],
       run: () => {
         spaceBackdrop.resetZoom()
       }
     },
     {
-      id: 'mercury-space.cycle-accent',
-      label: 'Mercury Space: Cycle accent (Sky, Violet, Amber, Mint)',
-      keywords: ['space', 'accent', 'color', 'sky', 'violet', 'amber', 'mint'],
+      id: 'mercury.cycle-accent',
+      label: 'Mercury: Cycle accent (Sky, Violet, Amber, Mint)',
+      keywords: ['mercury', 'space', 'accent', 'color', 'sky', 'violet', 'amber', 'mint'],
       run: () => {
         const current = getPrefs().accent.toLowerCase()
         const idx = SPACE_ACCENTS.findIndex(([, hex]) => hex.toLowerCase() === current)
@@ -181,9 +188,9 @@ function buildPaletteCommands(): Array<{ id: string; area: string; data: Palette
       }
     },
     {
-      id: 'mercury-space.cycle-glass',
-      label: 'Mercury Space: Cycle glass depth (Clear, Balanced, Deep)',
-      keywords: ['space', 'glass', 'veil', 'blur', 'opacity'],
+      id: 'mercury.cycle-glass',
+      label: 'Mercury: Cycle glass depth (Clear, Balanced, Deep)',
+      keywords: ['mercury', 'space', 'glass', 'veil', 'blur', 'opacity'],
       run: () => {
         const current = getPrefs().glass
         const idx = GLASS_LEVELS.findIndex(([id]) => id === current)
@@ -198,9 +205,9 @@ function buildPaletteCommands(): Array<{ id: string; area: string; data: Palette
       }
     },
     {
-      id: 'mercury-space.toggle-moon',
-      label: 'Mercury Space: Toggle moon ambience override',
-      keywords: ['space', 'moon', 'lunar', 'ambience', 'sky'],
+      id: 'mercury.toggle-moon',
+      label: 'Mercury: Toggle moon ambience override',
+      keywords: ['mercury', 'space', 'moon', 'lunar', 'ambience', 'sky'],
       run: () => {
         const cur = getPrefs()
         const nextOverride = !cur.ambienceOverride
