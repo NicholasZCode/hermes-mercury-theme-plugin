@@ -1,0 +1,251 @@
+import type {
+  DesktopTerminalPalette,
+  DesktopTheme,
+  DesktopThemeColors,
+  DesktopThemeTypography
+} from '@hermes/plugin-sdk'
+import { hexRgb } from './starfield'
+
+export const PLUGIN_ID = 'mercury-space'
+export const PLUGIN_LABEL = 'Mercury Space'
+export const THEME_NAME = 'mercury-space'
+
+/**
+ * True when the painted theme name resolves to Mercury Space (including light/dark suffixes
+ * or Desktop's `-accent-<hex>` retint copies).
+ */
+export function isSpaceThemeName(name: string | null | undefined): boolean {
+  if (!name) return false
+  const normalized = name.replace(/-(light|dark)$/, '')
+  return normalized === THEME_NAME || normalized.startsWith(`${THEME_NAME}-accent-`)
+}
+
+/** Extract an explicit `-accent-<hex>` suffix when Desktop retinted the theme. */
+export function extractThemeAccentSuffix(name: string | null | undefined): string | null {
+  if (!name) return null
+  const match = /-accent-([0-9a-f]{6})(?:-(?:light|dark))?$/i.exec(name)
+  return match ? `#${match[1]!.toLowerCase()}` : null
+}
+
+/** Pick dark or white foreground ink with proper contrast on an accent fill. */
+function foregroundOnAccent(hex: string): string {
+  const [r, g, b] = hexRgb(hex).map(c => {
+    const s = c / 255
+    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4)
+  }) as [number, number, number]
+  const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b
+  return lum > 0.34 ? '#040714' : '#f8faff'
+}
+
+/** Deepen a bright cosmic pastel accent so it clears AA contrast on light-mode paper. */
+function darkenForLight(hex: string): string {
+  const [r, g, b] = hexRgb(hex)
+  const factor = 0.52
+  const toHex = (n: number) => Math.max(0, Math.min(255, Math.round(n * factor))).toString(16).padStart(2, '0')
+  return `#${toHex(r)}${toHex(g)}${toHex(b)}`
+}
+
+const SANS_STACK = "'Sora', 'Mona Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif"
+const MONO_STACK = "'JetBrains Mono', 'IBM Plex Mono', ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace"
+
+export const SPACE_TYPOGRAPHY: DesktopThemeTypography = {
+  fontSans: SANS_STACK,
+  fontMono: MONO_STACK,
+  fontUrl: 'https://fonts.googleapis.com/css2?family=Sora:wght@200;300;400;500&display=swap'
+}
+
+export function buildDarkColors(accentHex: string): DesktopThemeColors {
+  const fgOnAccent = foregroundOnAccent(accentHex)
+  return {
+    background: '#02030a',
+    foreground: '#f2f5fc',
+    card: '#080c1e',
+    cardForeground: '#f2f5fc',
+    muted: '#0e142c',
+    mutedForeground: '#9aa6c4',
+    popover: '#060916',
+    popoverForeground: '#f2f5fc',
+    primary: accentHex,
+    primaryForeground: fgOnAccent,
+    secondary: '#101733',
+    secondaryForeground: '#e8ecf6',
+    accent: '#131b3a',
+    accentForeground: '#f2f5fc',
+    border: '#1c2547',
+    input: '#222d54',
+    ring: accentHex,
+    midground: accentHex,
+    midgroundForeground: fgOnAccent,
+    composerRing: accentHex,
+    destructive: '#ff6b7a',
+    destructiveForeground: '#060812',
+    sidebarBackground: '#03050e',
+    sidebarBorder: '#151d3b',
+    userBubble: '#101836',
+    userBubbleBorder: '#233160'
+  }
+}
+
+export function buildLightColors(accentHex: string): DesktopThemeColors {
+  const deepAccent = darkenForLight(accentHex)
+  return {
+    background: '#eff3fa',
+    foreground: '#0b1024',
+    card: '#f8faff',
+    cardForeground: '#0b1024',
+    muted: '#e2e8f5',
+    mutedForeground: '#4b5675',
+    popover: '#ffffff',
+    popoverForeground: '#0b1024',
+    primary: deepAccent,
+    primaryForeground: '#ffffff',
+    secondary: '#e4eaf7',
+    secondaryForeground: '#0b1024',
+    accent: '#dce4f5',
+    accentForeground: '#0b1024',
+    border: '#cbd5ea',
+    input: '#bcc8e2',
+    ring: deepAccent,
+    midground: deepAccent,
+    midgroundForeground: '#ffffff',
+    composerRing: deepAccent,
+    destructive: '#c92a3e',
+    destructiveForeground: '#ffffff',
+    sidebarBackground: '#e8eef9',
+    sidebarBorder: '#cbd5ea',
+    userBubble: '#e1e9f8',
+    userBubbleBorder: '#c4d1ec'
+  }
+}
+
+export function buildDarkTerminal(accentHex: string): DesktopTerminalPalette {
+  return {
+    foreground: '#f2f5fc',
+    cursor: accentHex,
+    selectionBackground: `${accentHex}38`,
+    black: '#050814',
+    red: '#ff6b7a',
+    green: '#6dffb0',
+    yellow: '#ffd86b',
+    blue: '#8fd3ff',
+    magenta: '#b9a6ff',
+    cyan: '#9effd8',
+    white: '#d6def0',
+    brightBlack: '#5e6b8f',
+    brightRed: '#ff8f9b',
+    brightGreen: '#9effc8',
+    brightYellow: '#ffe599',
+    brightBlue: '#b5e3ff',
+    brightMagenta: '#d1c4ff',
+    brightCyan: '#c2ffe7',
+    brightWhite: '#ffffff'
+  }
+}
+
+export function buildLightTerminal(accentHex: string): DesktopTerminalPalette {
+  const deepAccent = darkenForLight(accentHex)
+  return {
+    foreground: '#0b1024',
+    cursor: deepAccent,
+    selectionBackground: `${deepAccent}26`,
+    black: '#0b1024',
+    red: '#c92a3e',
+    green: '#137a4b',
+    yellow: '#8f6200',
+    blue: '#165d99',
+    magenta: '#6538b5',
+    cyan: '#0d7480',
+    white: '#5b6685',
+    brightBlack: '#424c6b',
+    brightRed: '#e03e52',
+    brightGreen: '#1a965d',
+    brightYellow: '#ad7800',
+    brightBlue: '#2176bd',
+    brightMagenta: '#7c4dd1',
+    brightCyan: '#138f9e',
+    brightWhite: '#0b1024'
+  }
+}
+
+const T = `:root:is([data-hermes-theme="${THEME_NAME}"], [data-hermes-theme^="${THEME_NAME}-accent-"], [data-hermes-theme^="${THEME_NAME}-"])`
+const P = `:root:root[data-shell='portal'][data-custom-skin]:is([data-hermes-theme="${THEME_NAME}"], [data-hermes-theme^="${THEME_NAME}-accent-"], [data-hermes-theme^="${THEME_NAME}-"])`
+
+export const SPACE_CUSTOM_CSS = `
+/* ═══ Mercury Space — SDK token & variable styling (zero internal DOM selectors) ═══ */
+
+${T} {
+  /* Soft Space geometry in Classic shell (9px..18px steps). */
+  --radius-scalar: 1.15;
+  --dt-font-kbd: ${MONO_STACK};
+  --dt-input-inset: none;
+}
+
+${P} {
+  /* Typography: Sora across display & body, preserving user's explicit Appearance font override if set. */
+  --portal-font-display: var(--dt-font-chosen, 'Sora'), var(--dt-font-sans);
+  --portal-font-body: var(--dt-font-chosen, 'Sora'), var(--dt-font-sans);
+  --portal-weight-display: 300;
+  --portal-weight-light: 200;
+  --portal-weight-regular: 300;
+  --portal-weight-medium: 400;
+  --portal-weight-semibold: 500;
+  --font-weight-normal: 300;
+  --font-weight-medium: 400;
+
+  /* Space's airy tracking on headlines and spaced uppercase signal captions. */
+  --portal-tracking-title: -0.015em;
+  --portal-tracking-overview: -0.015em;
+  --portal-tracking-display: -0.01em;
+  --portal-tracking-ui: 0.005em;
+  --portal-tracking-chip: 0.08em;
+  --portal-tracking-caption: 0.16em;
+  --portal-sidebar-wordmark-tracking: 0.14em;
+  --portal-type-display-sm-size: 1.05rem;
+  --portal-sidebar-row-weight: 300;
+  --portal-sidebar-action-weight: 400;
+
+  /* Space's signature rounded glass geometry (9px rows, 12px inputs, 14px popovers, 18px cards, 22px panels). */
+  --portal-radius-chip: 6px;
+  --portal-radius-control: 9px;
+  --portal-radius-card: 16px;
+  --portal-radius-tile: 16px;
+  --portal-radius-surface: 10px;
+  --portal-radius-floating: 14px;
+  --portal-radius-panel: 18px;
+  --portal-radius-composer: 18px;
+  --portal-radius-composer-control: 11px;
+  --portal-radius-frame: 20px;
+  --portal-radius-settings-link: 12px;
+  --portal-radius-settings-nav-row: 9px;
+  --portal-sidebar-machine-radius: 12px;
+  --portal-sidebar-agent-radius: 14px;
+  --portal-sidebar-popover-radius: 14px;
+  --portal-sidebar-count-radius: 999px;
+
+  /* Status tones matching Space's breathing activity indicators. */
+  --portal-status-online: #6dffb0;
+  --portal-status-attention: #ffd86b;
+  --portal-status-error-ink: #ff6b7a;
+
+  /* Deep cosmic elevation shadows. */
+  --portal-shadow-floating: 0 20px 50px rgba(0, 0, 0, 0.62);
+  --portal-shadow-composer: 0 18px 54px rgba(0, 0, 0, 0.42);
+  --portal-shadow-workspace: 0 24px 72px rgba(0, 0, 0, 0.38);
+  --portal-shadow-workspace-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+`
+
+export function buildSpaceTheme(accentHex: string): DesktopTheme {
+  return {
+    name: THEME_NAME,
+    label: PLUGIN_LABEL,
+    description:
+      'Interactive 3D sky-sphere starfield and fractal deep field behind smoked glass, with Sora typography and lunar ambience',
+    colors: buildLightColors(accentHex),
+    darkColors: buildDarkColors(accentHex),
+    typography: SPACE_TYPOGRAPHY,
+    terminal: buildLightTerminal(accentHex),
+    darkTerminal: buildDarkTerminal(accentHex),
+    customCSS: SPACE_CUSTOM_CSS
+  }
+}

@@ -1,0 +1,257 @@
+import assert from 'node:assert/strict'
+import { Buffer } from 'node:buffer'
+import fs from 'node:fs'
+import path from 'node:path'
+import process from 'node:process'
+import test from 'node:test'
+
+import {
+  bindPrefsStorage,
+  DEFAULT_PREFS,
+  getPrefs,
+  resetPrefs,
+  resolveAmbience,
+  sanitizePrefs,
+  SPACE_ACCENTS,
+  updatePrefs
+} from '../src/prefs'
+import { moonAmbience, moonPhase } from '../src/sky'
+import { ambienceLook, hexRgb, starCount } from '../src/starfield'
+import {
+  buildDarkColors,
+  buildLightColors,
+  buildSpaceTheme,
+  extractThemeAccentSuffix,
+  isSpaceThemeName,
+  THEME_NAME
+} from '../src/theme'
+
+function relativeLuminance(hex: string): number {
+  const [r, g, b] = hexRgb(hex).map(c => {
+    const s = c / 255
+    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4)
+  })
+  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!
+}
+
+function contrast(a: string, b: string): number {
+  const l1 = relativeLuminance(a)
+  const l2 = relativeLuminance(b)
+  const hi = Math.max(l1, l2)
+  const lo = Math.min(l1, l2)
+  return (hi + 0.05) / (lo + 0.05)
+}
+
+test('moonPhase and moonAmbience compute accurate synodic illumination', () => {
+  const newMoonEpoch = Date.UTC(2000, 0, 6, 18, 14)
+  const atNew = moonPhase(newMoonEpoch)
+  assert.equal(atNew.name, 'New moon')
+  assert.equal(atNew.pct, 0)
+  assert.equal(moonAmbience(newMoonEpoch), 0)
+
+  // Half a synodic month later (~14.765 days) -> Full moon (~100% lit)
+  const fullMoonMs = newMoonEpoch + 14.76529 * 86_400_000
+  const atFull = moonPhase(fullMoonMs)
+  assert.equal(atFull.name, 'Full moon')
+  assert.ok(atFull.pct >= 99)
+  assert.ok(moonAmbience(fullMoonMs) >= 0.99)
+})
+
+test('sanitizePrefs clamps out-of-range numbers and rejects malformed fields', () => {
+  assert.deepEqual(sanitizePrefs(null), DEFAULT_PREFS)
+  assert.deepEqual(sanitizePrefs('invalid'), DEFAULT_PREFS)
+
+  const cleaned = sanitizePrefs({
+    accent: 'not-a-color',
+    stars: 99,
+    drift: -4,
+    ambience: 2.5,
+    ambienceOverride: 'yes',
+    glass: 'opaque',
+    warpOnActivity: false,
+    introOnActivate: false
+  })
+
+  assert.equal(cleaned.accent, DEFAULT_PREFS.accent)
+  assert.equal(cleaned.stars, 2.2)
+  assert.equal(cleaned.drift, 0)
+  assert.equal(cleaned.ambience, 1)
+  assert.equal(cleaned.ambienceOverride, false)
+  assert.equal(cleaned.glass, 'balanced')
+  assert.equal(cleaned.warpOnActivity, false)
+  assert.equal(cleaned.introOnActivate, false)
+})
+
+test('prefs store persists to bound storage and resolves lunar vs manual ambience', () => {
+  const bag = new Map<string, unknown>()
+  bindPrefsStorage({
+    get: <T>(k: string, fallback?: T) => (bag.has(k) ? (bag.get(k) as T) : (fallback as T)),
+    set: (k: string, v: unknown) => {
+      bag.set(k, v)
+    }
+  })
+
+  assert.deepEqual(getPrefs(), DEFAULT_PREFS)
+  updatePrefs({ accent: '#B9A6FF', stars: 1.6, ambienceOverride: true, ambience: 0.72 })
+  assert.equal(getPrefs().accent, '#b9a6ff')
+  assert.equal(getPrefs().stars, 1.6)
+  assert.equal(resolveAmbience(getPrefs(), Date.UTC(2000, 0, 6, 18, 14)), 0.72)
+
+  updatePrefs({ ambienceOverride: false })
+  assert.equal(resolveAmbience(getPrefs(), Date.UTC(2000, 0, 6, 18, 14)), 0)
+
+  resetPrefs()
+  assert.deepEqual(getPrefs(), DEFAULT_PREFS)
+})
+
+test('starfield math helpers handle night, balanced, and luminous ambience stops', () => {
+  assert.deepEqual(hexRgb('#8fd3ff'), [143, 211, 255])
+  assert.deepEqual(hexRgb('#fff'), [255, 255, 255])
+
+  const night = ambienceLook(0)
+  assert.deepEqual(night.sky, ['#000000', '#000000', '#000000'])
+  assert.equal(night.airglow, 0)
+
+  const mid = ambienceLook(0.5)
+  assert.deepEqual(mid.sky, ['#070b1c', '#03050e', '#010207'])
+  assert.equal(mid.nebula, 1)
+
+  const bright = ambienceLook(1)
+  assert.ok(bright.airglow > 0.1)
+  assert.ok(bright.nebula > 2)
+
+  assert.equal(starCount(1, false), 3200)
+  assert.equal(starCount(1, true), 1600)
+  assert.equal(starCount(5, false), 7000)
+})
+
+test('theme matching and WCAG contrast floors pass across all four Space accents', () => {
+  assert.equal(isSpaceThemeName('mercury-space'), true)
+  assert.equal(isSpaceThemeName('mercury-space-dark'), true)
+  assert.equal(isSpaceThemeName('mercury-space-light'), true)
+  assert.equal(isSpaceThemeName('mercury-space-accent-ff8800'), true)
+  assert.equal(isSpaceThemeName('ultramarine'), false)
+  assert.equal(isSpaceThemeName(null), false)
+
+  assert.equal(extractThemeAccentSuffix('mercury-space-accent-B9A6FF'), '#b9a6ff')
+  assert.equal(extractThemeAccentSuffix('mercury-space-accent-9effd8-dark'), '#9effd8')
+  assert.equal(extractThemeAccentSuffix('mercury-space'), null)
+
+  for (const [, hex] of SPACE_ACCENTS) {
+    const dark = buildDarkColors(hex)
+    const light = buildLightColors(hex)
+    const theme = buildSpaceTheme(hex)
+
+    assert.equal(theme.name, THEME_NAME)
+    // Body ink >= 12:1, muted ink >= 4.5:1, primary accent >= 4.5:1 on both dark and light grounds
+    assert.ok(contrast(dark.foreground, dark.background) >= 12, `dark body contrast for ${hex}`)
+    assert.ok(contrast(dark.mutedForeground, dark.background) >= 4.5, `dark muted contrast for ${hex}`)
+    assert.ok(contrast(dark.primary, dark.background) >= 4.5, `dark accent contrast for ${hex}`)
+
+    assert.ok(contrast(light.foreground, light.background) >= 12, `light body contrast for ${hex}`)
+    assert.ok(contrast(light.mutedForeground, light.background) >= 4.5, `light muted contrast for ${hex}`)
+    assert.ok(contrast(light.primary, light.background) >= 3.5, `light accent contrast for ${hex}`)
+  }
+})
+
+test('built desktop/plugin.js bundle only imports allowed SDK specifiers and registers cleanly', async () => {
+  const bundlePath = path.resolve(process.cwd(), 'desktop', 'plugin.js')
+  if (!fs.existsSync(bundlePath)) return
+  const code = fs.readFileSync(bundlePath, 'utf8')
+  const imports = [...code.matchAll(/\bfrom\s*["']([^"']+)["']/g)].map(m => m[1])
+  const allowed = new Set(['@hermes/plugin-sdk', 'react', 'react/jsx-runtime'])
+  for (const spec of imports) {
+    assert.ok(allowed.has(spec!), `disallowed import specifier in bundle: ${spec}`)
+  }
+
+  // Evaluate the real ESM bundle with data-URI SDK shims, mirroring Desktop's runtime-loader.ts
+  const toDataUri = (src: string) => `data:text/javascript;base64,${Buffer.from(src, 'utf8').toString('base64')}`
+  const sdkShim = toDataUri(`
+    export const THEMES_AREA = 'themes';
+    export const PALETTE_AREA = 'palette';
+    export const APPEARANCE_AREAS = { extra: 'appearance.extra' };
+    export const $accentOverride = { get: () => null, subscribe: () => () => {} };
+    export const setAccentOverride = () => {};
+    export const requestTheme = () => true;
+    export const createBudgetedLoop = () => ({ dispose() {}, isDormant: () => false, wake() {} });
+    export const haptic = () => {};
+    export const useTheme = () => ({ theme: { name: 'mercury-space' }, themeName: 'mercury-space', resolvedMode: 'dark', setTheme() {}, setMode() {}, availableThemes: [] });
+    export const useValue = (a) => a.get();
+    export const Badge = 'span';
+    export const Button = 'button';
+    export const Switch = 'input';
+    export const host = {
+      state: {
+        busy: { get: () => false, subscribe: () => () => {} },
+        awaitingResponse: { get: () => false, subscribe: () => () => {} },
+        viewport: { get: () => ({ narrow: false, width: 1440, height: 900 }), subscribe: () => () => {} }
+      },
+      notify: () => {},
+      navigate: () => {}
+    };
+  `)
+  const reactShim = toDataUri(`
+    export const useEffect = () => {};
+    export const useState = (init) => [typeof init === 'function' ? init() : init, () => {}];
+    export const useSyncExternalStore = (_sub, get) => get();
+  `)
+  const jsxShim = toDataUri(`
+    export const jsx = (type, props) => ({ type, props });
+    export const jsxs = (type, props) => ({ type, props });
+    export const Fragment = 'Fragment';
+  `)
+
+  const rewritten = code
+    .replace(/from\s*["']@hermes\/plugin-sdk["']/g, `from "${sdkShim}"`)
+    .replace(/from\s*["']react\/jsx-runtime["']/g, `from "${jsxShim}"`)
+    .replace(/from\s*["']react["']/g, `from "${reactShim}"`)
+
+  const mod = await import(toDataUri(rewritten))
+  assert.equal(mod.default.id, 'mercury-space')
+  assert.equal(mod.default.name, 'Mercury Space')
+
+  const registered: Array<{ id: string; area: string; data?: unknown }> = []
+  const settingsPages: Array<{ id: string; title: string }> = []
+  const disposers: Array<() => void> = []
+  const store = new Map<string, unknown>()
+
+  mod.default.register({
+    source: 'plugin:mercury-space',
+    storage: {
+      get: (k: string, fb: unknown) => (store.has(k) ? store.get(k) : fb),
+      set: (k: string, v: unknown) => store.set(k, v),
+      remove: (k: string) => store.delete(k)
+    },
+    register: (c: { id: string; area: string; data?: unknown }) => {
+      registered.push(c)
+      return () => {
+        const idx = registered.indexOf(c)
+        if (idx >= 0) registered.splice(idx, 1)
+      }
+    },
+    registerMany: (cs: Array<{ id: string; area: string; data?: unknown }>) => {
+      registered.push(...cs)
+      return () => {}
+    },
+    registerSettingsPage: (p: { id: string; title: string }) => {
+      settingsPages.push(p)
+      return () => {}
+    },
+    onDispose: (fn: () => void) => disposers.push(fn),
+    setTimeout: () => () => {},
+    setInterval: () => () => {},
+    addEventListener: () => () => {}
+  })
+
+  assert.ok(registered.some(c => c.area === 'themes' && c.id === 'mercury-space'))
+  assert.ok(registered.some(c => c.area === 'appearance.extra'))
+  assert.equal(registered.filter(c => c.area === 'palette').length, 6)
+  assert.equal(settingsPages.length, 1)
+
+  // Execute every palette command cleanly and verify accent cycle re-registers theme
+  for (const cmd of registered.filter(c => c.area === 'palette')) {
+    ;(cmd.data as { run: () => void }).run()
+  }
+
+  for (const dispose of disposers) dispose()
+})

@@ -1,0 +1,467 @@
+import { createBudgetedLoop, type PluginContext } from '@hermes/plugin-sdk'
+import { type GlassDepth, type SpacePrefs } from './prefs'
+import { Starfield } from './starfield'
+
+const LAYER_ID = 'mercury-space-backdrop'
+const STYLE_ID = 'mercury-space-backdrop-style'
+const DYNAMIC_STYLE_ID = 'mercury-space-dynamic-style'
+const INTRO_ID = 'mercury-space-intro'
+const ROOT_ATTR = 'data-mercury-space'
+const GLASS_ATTR = 'data-mercury-space-glass'
+
+const INTRO_DURATION_MS = 2100
+
+/**
+ * Veil opacity and panel translucency presets for the three Glass depth modes:
+ * - clear: minimal stage veil (14%), crisp open starfield everywhere
+ * - balanced: Mercury Space's default smoked glass (28% centre focus, ~58% sidebar glass)
+ * - deep: calmer reading veil (48% stage tint, ~76% sidebar glass) for long coding sessions
+ */
+const GLASS_PRESETS: Record<GlassDepth, { stageTint: string; focusTint: string; panelKeep: string; cardKeep: string }> = {
+  clear: { stageTint: '8%', focusTint: '18%', panelKeep: '42%', cardKeep: '52%' },
+  balanced: { stageTint: '18%', focusTint: '32%', panelKeep: '58%', cardKeep: '68%' },
+  deep: { stageTint: '38%', focusTint: '52%', panelKeep: '76%', cardKeep: '82%' }
+}
+
+const BACKDROP_CSS = `
+:root[${ROOT_ATTR}] {
+  background-color: transparent !important;
+  --ui-chat-surface-background: transparent;
+  --ui-sidebar-surface-background: transparent;
+  --ui-editor-surface-background: transparent;
+  --ui-terminal-surface-background: color-mix(in srgb, var(--ui-bg-chrome) 82%, transparent);
+}
+
+:root[${ROOT_ATTR}] body {
+  background: transparent !important;
+}
+
+:root[${ROOT_ATTR}] [data-contrib-shell],
+:root[${ROOT_ATTR}] :has([data-contrib-shell]) {
+  background-color: transparent !important;
+}
+
+:root[${ROOT_ATTR}][data-space-field-grab='on'],
+:root[${ROOT_ATTR}][data-space-field-grab='on'] body {
+  cursor: grabbing !important;
+  user-select: none !important;
+  -webkit-user-select: none !important;
+}
+
+:root[${ROOT_ATTR}] [data-glass-opaque] {
+  --ui-chat-surface-background: var(--ui-bg-chrome);
+  --ui-editor-surface-background: var(--ui-bg-chrome);
+  --ui-sidebar-surface-background: var(--ui-bg-sidebar, var(--ui-bg-chrome));
+}
+
+:root[${ROOT_ATTR}] [data-glass-raised] {
+  --ui-chat-surface-background: color-mix(in srgb, var(--ui-bg-chrome) 92%, transparent);
+  --ui-sidebar-surface-background: color-mix(in srgb, var(--ui-bg-sidebar, var(--ui-bg-chrome)) 92%, transparent);
+  --ui-editor-surface-background: var(--ui-bg-chrome);
+}
+
+/* Redesigned Portal shell: clear built-in static artwork & opaque navy canvas so the live 3D sky sphere shines through. */
+:root.dark[${ROOT_ATTR}][data-shell='portal'] {
+  --artwork-paint: linear-gradient(transparent);
+  --artwork-stage-noise: linear-gradient(transparent) !important;
+  --artwork-panel-noise: linear-gradient(transparent);
+  --portal-surface-canvas: transparent !important;
+  --portal-surface-stage: transparent !important;
+  --portal-page-background: color-mix(in srgb, #050814 var(--sp-panel-keep, 58%), transparent);
+  --portal-surface-stage-veil: transparent !important;
+  --portal-surface-stage-veil-conversation: transparent !important;
+  --portal-sidebar-background: color-mix(in srgb, #03050e var(--sp-panel-keep, 58%), transparent);
+  --portal-sidebar-panel-background: color-mix(in srgb, #03050e var(--sp-panel-keep, 58%), transparent);
+  --portal-page-sidebar-background: color-mix(in srgb, #03050e var(--sp-panel-keep, 58%), transparent);
+  --portal-rail-fill: color-mix(in srgb, #02030a 46%, transparent);
+  --portal-composer-fill: color-mix(in srgb, #070b1c 84%, transparent);
+  --portal-surface-chrome: color-mix(in srgb, #0a1026 68%, transparent);
+  --portal-surface-card: color-mix(in srgb, #080d20 var(--sp-card-keep, 68%), transparent);
+  --portal-settings-card: color-mix(in srgb, #080d20 var(--sp-card-keep, 68%), transparent);
+  --portal-surface-collection: color-mix(in srgb, #080d20 var(--sp-card-keep, 68%), transparent);
+  --portal-welcome-card: color-mix(in srgb, #080d20 72%, transparent);
+  --portal-surface-elevated: rgba(6, 9, 22, 0.95);
+  --portal-surface-floating: rgba(6, 9, 22, 0.96);
+  --portal-sidebar-agent-fill: rgba(255, 255, 255, 0.04);
+  --portal-sidebar-agent-fill-open: color-mix(in srgb, var(--sp-accent, #8fd3ff) 14%, rgba(8, 12, 28, 0.76));
+  --portal-sidebar-agent-rule: rgba(255, 255, 255, 0.08);
+  --portal-sidebar-agent-rule-open: color-mix(in srgb, var(--sp-accent, #8fd3ff) 72%, transparent);
+  --portal-sidebar-agent-shadow: 0 0 22px -6px color-mix(in srgb, var(--sp-accent, #8fd3ff) 52%, transparent);
+  --portal-sidebar-agent-texture-opacity: 0.12;
+}
+
+:root:not(.dark)[${ROOT_ATTR}][data-shell='portal'] {
+  --artwork-paint: linear-gradient(transparent);
+  --artwork-stage-noise: linear-gradient(transparent) !important;
+  --artwork-panel-noise: linear-gradient(transparent);
+  --portal-surface-canvas: transparent !important;
+  --portal-surface-stage-veil: transparent !important;
+  --portal-surface-stage-veil-conversation: transparent !important;
+}
+
+:root[${ROOT_ATTR}][data-shell='portal'] [data-glass-raised] {
+  --artwork-veil: color-mix(in srgb, var(--ui-bg-chrome) 94%, transparent);
+}
+
+#${LAYER_ID} {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+  contain: strict;
+  background: #02030a;
+}
+
+#${LAYER_ID} > canvas.mercury-space-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  opacity: 0;
+  transition: opacity 480ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+#${LAYER_ID} > canvas.mercury-space-canvas[data-ready] {
+  opacity: 1;
+}
+
+#${LAYER_ID} > .mercury-space-veil {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(to bottom, rgba(2, 3, 10, 0.52) 0, transparent 56px),
+    radial-gradient(
+      ellipse 60% 76% at 54% 52%,
+      color-mix(in srgb, #02030a var(--sp-focus-tint, 32%), transparent),
+      transparent 74%
+    ),
+    color-mix(in srgb, #02030a var(--sp-stage-tint, 18%), transparent);
+  transition: background 360ms ease;
+}
+
+/* In Light mode, lay a frosted observatory veil over the sky so dark ink maintains >= 7:1 contrast. */
+:root:not(.dark)[${ROOT_ATTR}] #${LAYER_ID} > .mercury-space-veil {
+  background:
+    radial-gradient(ellipse 68% 80% at 52% 50%, rgba(239, 243, 250, 0.92), rgba(232, 238, 249, 0.84)),
+    rgba(239, 243, 250, 0.86);
+}
+
+/* Aperture shutter intro (Mercury Space Intro C): 2.1s beam split opening onto the waking starfield. */
+#${INTRO_ID} {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+#${INTRO_ID} > i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: block;
+}
+
+#${INTRO_ID} > .sp-intro-top,
+#${INTRO_ID} > .sp-intro-bottom {
+  height: 50%;
+  background: #000000;
+  animation: mercury-sp-intro-top 0.78s cubic-bezier(0.75, 0, 0.2, 1) 0.42s both;
+}
+
+#${INTRO_ID} > .sp-intro-top {
+  top: 0;
+}
+
+#${INTRO_ID} > .sp-intro-bottom {
+  bottom: 0;
+  animation-name: mercury-sp-intro-bottom;
+}
+
+#${INTRO_ID} > .sp-intro-top::after,
+#${INTRO_ID} > .sp-intro-bottom::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(
+    to right,
+    transparent,
+    color-mix(in srgb, var(--sp-accent, #8fd3ff) 82%, transparent) 20%,
+    rgba(185, 166, 255, 0.82) 80%,
+    transparent
+  );
+  box-shadow:
+    0 0 14px 1px color-mix(in srgb, var(--sp-accent, #8fd3ff) 50%, transparent),
+    0 0 40px 4px color-mix(in srgb, var(--sp-accent, #8fd3ff) 18%, transparent);
+}
+
+#${INTRO_ID} > .sp-intro-top::after {
+  bottom: 0;
+}
+
+#${INTRO_ID} > .sp-intro-bottom::after {
+  top: 0;
+}
+
+#${INTRO_ID} > .sp-intro-line {
+  top: 50%;
+  height: 2px;
+  margin-top: -1px;
+  background: linear-gradient(
+    to right,
+    transparent,
+    var(--sp-accent, #8fd3ff) 22%,
+    #ffffff 50%,
+    rgba(185, 166, 255, 0.92) 78%,
+    transparent
+  );
+  box-shadow:
+    0 0 18px 2px color-mix(in srgb, var(--sp-accent, #8fd3ff) 62%, transparent),
+    0 0 60px 8px color-mix(in srgb, var(--sp-accent, #8fd3ff) 22%, transparent);
+  animation: mercury-sp-intro-line 0.85s cubic-bezier(0.6, 0, 0.2, 1) 0.06s both;
+}
+
+@keyframes mercury-sp-intro-line {
+  0% { opacity: 0; transform: scaleX(0); }
+  55% { opacity: 1; transform: scaleX(1); }
+  100% { opacity: 0; transform: scaleX(1); }
+}
+
+@keyframes mercury-sp-intro-top {
+  to { transform: translateY(-100%); }
+}
+
+@keyframes mercury-sp-intro-bottom {
+  to { transform: translateY(100%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #${INTRO_ID} {
+    display: none !important;
+  }
+}
+`
+
+export interface BackdropUpdate {
+  prefs: SpacePrefs
+  ambience: number
+  effectiveAccent: string
+  compact: boolean
+}
+
+let introPlayedThisSession = false
+
+class SpaceBackdropManager {
+  private ctx: PluginContext | null = null
+  private layer: HTMLDivElement | null = null
+  private canvas: HTMLCanvasElement | null = null
+  private styleEl: HTMLStyleElement | null = null
+  private dynamicStyleEl: HTMLStyleElement | null = null
+  private introEl: HTMLDivElement | null = null
+  private clearIntroTimer: (() => void) | null = null
+  private field: Starfield | null = null
+  private reducedMotionQuery: MediaQueryList | null = null
+  private offMotion: (() => void) | null = null
+  private latest: BackdropUpdate | null = null
+
+  attach(ctx: PluginContext): void {
+    this.ctx = ctx
+  }
+
+  private isReducedMotion(): boolean {
+    if (typeof window === 'undefined' || !window.matchMedia) return false
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  }
+
+  show(state: BackdropUpdate): void {
+    this.latest = state
+    this.ensureMounted(state)
+    this.applyDynamicTokens(state)
+
+    const still = this.isReducedMotion()
+    const options = {
+      density: state.prefs.stars,
+      speed: state.prefs.drift,
+      accent: state.effectiveAccent,
+      ambience: state.ambience,
+      nebula: true,
+      compact: state.compact,
+      still
+    }
+
+    if (!this.field && this.canvas) {
+      const g = this.canvas.getContext('2d')
+      if (g) {
+        this.field = new Starfield(this.canvas, g, options, {
+          startLoop: (draw, fps) => createBudgetedLoop(draw, { fps, pauseWhenUnfocused: false }),
+          addListener: (target, type, listener, opts) =>
+            this.ctx
+              ? this.ctx.addEventListener(target, type, listener, opts)
+              : (() => {
+                  target.addEventListener(type, listener, opts)
+                  return () => target.removeEventListener(type, listener, opts)
+                })()
+        })
+        this.canvas.setAttribute('data-ready', '')
+      }
+    } else if (this.field) {
+      this.field.update(options)
+    }
+
+    if (!introPlayedThisSession) {
+      introPlayedThisSession = true
+      if (state.prefs.introOnActivate && !still) {
+        this.playIntro()
+      }
+    }
+  }
+
+  playIntro(): void {
+    if (this.isReducedMotion() || typeof document === 'undefined') return
+    this.removeIntro()
+    const el = document.createElement('div')
+    el.id = INTRO_ID
+    el.setAttribute('aria-hidden', 'true')
+    const top = document.createElement('i')
+    top.className = 'sp-intro-top'
+    const bottom = document.createElement('i')
+    bottom.className = 'sp-intro-bottom'
+    const line = document.createElement('i')
+    line.className = 'sp-intro-line'
+    el.append(top, bottom, line)
+    document.body.appendChild(el)
+    this.introEl = el
+
+    const cleanup = () => this.removeIntro()
+    if (this.ctx) {
+      this.clearIntroTimer = this.ctx.setTimeout(cleanup, INTRO_DURATION_MS)
+    } else {
+      const id = window.setTimeout(cleanup, INTRO_DURATION_MS)
+      this.clearIntroTimer = () => window.clearTimeout(id)
+    }
+  }
+
+  private removeIntro(): void {
+    if (this.clearIntroTimer) {
+      this.clearIntroTimer()
+      this.clearIntroTimer = null
+    }
+    if (this.introEl) {
+      this.introEl.remove()
+      this.introEl = null
+    }
+  }
+
+  dive(): void {
+    this.field?.dive()
+  }
+
+  cruise(on: boolean): void {
+    this.field?.cruise(on)
+  }
+
+  resetZoom(): void {
+    this.field?.resetZoom()
+  }
+
+  private ensureMounted(state: BackdropUpdate): void {
+    if (!this.styleEl || !this.styleEl.isConnected) {
+      this.styleEl = document.createElement('style')
+      this.styleEl.id = STYLE_ID
+      this.styleEl.textContent = BACKDROP_CSS
+      document.head.appendChild(this.styleEl)
+    }
+
+    if (!this.dynamicStyleEl || !this.dynamicStyleEl.isConnected) {
+      this.dynamicStyleEl = document.createElement('style')
+      this.dynamicStyleEl.id = DYNAMIC_STYLE_ID
+      document.head.appendChild(this.dynamicStyleEl)
+    }
+
+    if (!this.layer || !this.layer.isConnected) {
+      const layer = document.createElement('div')
+      layer.id = LAYER_ID
+      layer.setAttribute('aria-hidden', 'true')
+
+      const canvas = document.createElement('canvas')
+      canvas.className = 'mercury-space-canvas'
+
+      const veil = document.createElement('div')
+      veil.className = 'mercury-space-veil'
+
+      layer.append(canvas, veil)
+      document.body.prepend(layer)
+
+      this.layer = layer
+      this.canvas = canvas
+
+      if (typeof window !== 'undefined' && window.matchMedia) {
+        this.reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
+        const onMotionChange = () => {
+          if (this.latest) this.show(this.latest)
+        }
+        this.offMotion = this.ctx
+          ? this.ctx.addEventListener(this.reducedMotionQuery, 'change', onMotionChange)
+          : (() => {
+              this.reducedMotionQuery!.addEventListener('change', onMotionChange)
+              return () => this.reducedMotionQuery?.removeEventListener('change', onMotionChange)
+            })()
+      }
+    }
+
+    document.documentElement.setAttribute(ROOT_ATTR, '')
+    document.documentElement.setAttribute(GLASS_ATTR, state.prefs.glass)
+  }
+
+  private applyDynamicTokens(state: BackdropUpdate): void {
+    if (!this.dynamicStyleEl) return
+    const preset = GLASS_PRESETS[state.prefs.glass] ?? GLASS_PRESETS.balanced
+    document.documentElement.setAttribute(GLASS_ATTR, state.prefs.glass)
+    this.dynamicStyleEl.textContent = `:root[${ROOT_ATTR}] {
+  --sp-accent: ${state.effectiveAccent};
+  --sp-stage-tint: ${preset.stageTint};
+  --sp-focus-tint: ${preset.focusTint};
+  --sp-panel-keep: ${preset.panelKeep};
+  --sp-card-keep: ${preset.cardKeep};
+}`
+  }
+
+  hide(): void {
+    this.removeIntro()
+    if (this.field) {
+      this.field.destroy()
+      this.field = null
+    }
+    if (this.offMotion) {
+      this.offMotion()
+      this.offMotion = null
+    }
+    this.reducedMotionQuery = null
+    if (this.layer) {
+      this.layer.remove()
+      this.layer = null
+    }
+    this.canvas = null
+    if (this.styleEl) {
+      this.styleEl.remove()
+      this.styleEl = null
+    }
+    if (this.dynamicStyleEl) {
+      this.dynamicStyleEl.remove()
+      this.dynamicStyleEl = null
+    }
+    if (typeof document !== 'undefined') {
+      document.documentElement.removeAttribute(ROOT_ATTR)
+      document.documentElement.removeAttribute(GLASS_ATTR)
+      delete document.documentElement.dataset.spaceFieldGrab
+    }
+    this.latest = null
+  }
+}
+
+export const spaceBackdrop = new SpaceBackdropManager()

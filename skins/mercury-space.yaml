@@ -1,0 +1,42 @@
+# Mercury Space — companion CLI / TUI skin for Hermes Agent
+# Copy to ~/.hermes/skins/mercury-space.yaml and activate with:
+#   hermes config set display.skin mercury-space
+
+name: mercury-space
+description: "Deep cosmic void with Sky blue starlight, Violet nebulae, Mint ok, and Amber attention — companion CLI/TUI skin for the Mercury Space Desktop plugin."
+
+colors:
+  background: "#02030a"
+  banner_border: "#1c2547"
+  banner_title: "#f2f5fc"
+  banner_accent: "#8fd3ff"
+  banner_dim: "#6c7a9c"
+  banner_text: "#e8ecf6"
+  ui_accent: "#8fd3ff"
+  ui_primary: "#f2f5fc"
+  ui_label: "#b9a6ff"
+  ui_text: "#e8ecf6"
+  ui_thinking: "#7d8bb0"
+  ui_tool: "#8fd3ff"
+  ui_ok: "#6dffb0"
+  ui_error: "#ff6b7a"
+  ui_warn: "#ffd86b"
+  ui_border: "#1c2547"
+  prompt: "#8fd3ff"
+  input_rule: "#1c2547"
+  status_bar_text: "#9aa6c4"
+  status_bar_good: "#6dffb0"
+  status_bar_warn: "#ffd86b"
+  status_bar_bad: "#ff9e7d"
+  status_bar_critical: "#ff6b7a"
+  completion_menu_bg: "#080c1e"
+  completion_menu_current_bg: "#152044"
+  completion_menu_meta_bg: "#060916"
+  syntax_string: "#9effd8"
+  syntax_number: "#ffd29a"
+  syntax_keyword: "#b9a6ff"
+  syntax_comment: "#5e6b8f"
+  diff_added: "#6dffb0"
+  diff_removed: "#ff6b7a"
+  diff_added_word: "#184732"
+  diff_removed_word: "#4d1a24"
