@@ -2,6 +2,10 @@
 
 **Mercury** brings an interactive 3D sky-sphere starfield, fractal deep-field zoom, lunar-phase ambience, Sora typography, and smoked-glass panels to **Hermes Desktop** (both the redesigned Portal interface and the Classic interface).
 
+![Mercury theme on New Chat — 3D starfield, nebulae, pointer constellations, and smoked-glass composer](media/mercury-new-chat.jpg)
+
+![Mercury Appearance controls — cosmic accent swatches, star density, drift speed, live lunar ambience, and glass depth](media/mercury-settings.jpg)
+
 ## Highlights
 
 - **Interactive 3D Sky Sphere & Fractal Deep Field**
