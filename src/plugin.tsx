@@ -34,6 +34,9 @@ import { SpaceAppearanceCard, SpaceSettingsPage } from './ui'
 const NON_CHAT_PATH_RE =
   /^\/(settings|command-center|session-import|connections|capabilities|messaging|webhooks|artifacts|cron|inbox|profiles|agents|starmap|design-system)(\/|$)/
 
+const EXPLICIT_NEW_CHAT_ARIA_RE = /^new (chat|session)( tab)?$/i
+const BOOT_QUIET_MS = 1200
+
 function currentHashPathname(): string {
   if (typeof window === 'undefined') return '/'
   const raw = window.location.hash.startsWith('#') ? window.location.hash.slice(1) : window.location.hash
@@ -41,16 +44,39 @@ function currentHashPathname(): string {
   return pathname.startsWith('/') ? pathname : `/${pathname}`
 }
 
-/** True when the focused view is a fresh New Chat draft (rather than an existing session or non-chat page). */
-function isViewingNewChatDraft(): boolean {
-  const pathname = currentHashPathname()
-  if (NON_CHAT_PATH_RE.test(pathname)) return false
-  const storedId = host?.state?.focusedStoredSessionId?.get?.() ?? null
-  const runtimeId = host?.state?.focusedSessionId?.get?.() ?? null
-  const busy = Boolean(host?.state?.busy?.get?.())
-  if (busy) return false
-  // Either the focused tile/draft has no stored/runtime session id yet, or the primary route explicitly sits at `/` with no stored id.
-  return storedId === null && (runtimeId === null || pathname === '/')
+/**
+ * Pure transition rule for passive session-state changes:
+ * Fires Aperture ONLY when transitioning out of a real stored conversation (`prevId !== null`)
+ * into a freshly minted draft (`nextId === null`) on the chat view after startup has settled.
+ * Never fires on initial app boot (`now < bootQuietUntil` or `prevId === null`) and never fires
+ * when returning from Hermes Market / Settings to an already-open blank draft (`null -> null`).
+ */
+export function shouldPlayApertureOnSessionTransition(params: {
+  active: boolean
+  introEnabled: boolean
+  prevStoredId: string | null
+  nextStoredId: string | null
+  pathname: string
+  busy: boolean
+  now: number
+  bootQuietUntil: number
+}): boolean {
+  if (!params.active || !params.introEnabled || params.busy) return false
+  if (params.now < params.bootQuietUntil) return false
+  if (NON_CHAT_PATH_RE.test(params.pathname)) return false
+  return params.prevStoredId !== null && params.nextStoredId === null
+}
+
+/** True when a clicked DOM element is an explicit "create new chat / new chat tab" control (never "Chats" nav or dropdown chevron). */
+export function isExplicitNewChatTarget(target: EventTarget | null): boolean {
+  if (typeof Element === 'undefined' || !(target instanceof Element)) return false
+  if (target.closest('.portal-new-session-main, .new-session-option, .portal-session-tab button')) {
+    return true
+  }
+  const button = target.closest('button, [role="menuitem"], [role="option"]')
+  if (!button) return false
+  const label = (button.getAttribute('aria-label') || '').trim()
+  return EXPLICIT_NEW_CHAT_ARIA_RE.test(label)
 }
 
 /**
@@ -66,17 +92,28 @@ function startBackdropSync(ctx: PluginContext): () => void {
   const cleanups: Array<() => void> = []
   let rafId = 0
   let prevBusy = Boolean(host?.state?.busy?.get?.())
-  let prevOnNewChat = false
+  let lastStoredSessionId: string | null = host?.state?.focusedStoredSessionId?.get?.() ?? null
+  const bootQuietUntil = Date.now() + BOOT_QUIET_MS
 
   const isActive = () => isSpaceThemeName(root.dataset.hermesTheme)
 
-  const maybePlayNewChatAperture = () => {
-    const active = isActive()
-    const onNewChat = active && isViewingNewChatDraft()
-    const enteredNewChat = onNewChat && !prevOnNewChat
-    prevOnNewChat = onNewChat
+  const handleStoredSessionTransition = () => {
+    const nextStoredId = host?.state?.focusedStoredSessionId?.get?.() ?? null
+    const prevStoredId = lastStoredSessionId
+    lastStoredSessionId = nextStoredId
 
-    if (enteredNewChat && getPrefs().introOnActivate) {
+    if (
+      shouldPlayApertureOnSessionTransition({
+        active: isActive(),
+        introEnabled: getPrefs().introOnActivate,
+        prevStoredId,
+        nextStoredId,
+        pathname: currentHashPathname(),
+        busy: Boolean(host?.state?.busy?.get?.()),
+        now: Date.now(),
+        bootQuietUntil
+      })
+    ) {
       spaceBackdrop.playIntro(false)
     }
   }
@@ -85,7 +122,6 @@ function startBackdropSync(ctx: PluginContext): () => void {
     rafId = 0
     const painted = root.dataset.hermesTheme ?? ''
     if (!isSpaceThemeName(painted)) {
-      prevOnNewChat = false
       spaceBackdrop.cruise(false)
       spaceBackdrop.hide()
       return
@@ -103,8 +139,6 @@ function startBackdropSync(ctx: PluginContext): () => void {
       effectiveAccent,
       compact
     })
-
-    maybePlayNewChatAperture()
   }
 
   const scheduleSync = () => {
@@ -126,7 +160,6 @@ function startBackdropSync(ctx: PluginContext): () => void {
     if (active && prefs.warpOnActivity && started) {
       spaceBackdrop.dive()
     }
-    maybePlayNewChatAperture()
   }
 
   const observer = new MutationObserver(scheduleSync)
@@ -152,39 +185,32 @@ function startBackdropSync(ctx: PluginContext): () => void {
     cleanups.push(host.state.busy.subscribe(syncActivity))
   }
   if (host?.state?.focusedStoredSessionId?.subscribe) {
-    cleanups.push(host.state.focusedStoredSessionId.subscribe(() => maybePlayNewChatAperture()))
-  }
-  if (host?.state?.focusedSessionId?.subscribe) {
-    cleanups.push(host.state.focusedSessionId.subscribe(() => maybePlayNewChatAperture()))
-  }
-  if (host?.state?.activeSessionId?.subscribe) {
-    cleanups.push(host.state.activeSessionId.subscribe(() => maybePlayNewChatAperture()))
+    cleanups.push(host.state.focusedStoredSessionId.subscribe(handleStoredSessionTransition))
   }
 
   if (typeof window !== 'undefined') {
-    const onRouteOrNewShortcut = () => {
-      maybePlayNewChatAperture()
-    }
     const onExplicitNewSession = () => {
       if (isActive() && getPrefs().introOnActivate) {
         spaceBackdrop.playIntro(false)
       }
     }
     const onWindowClick = (event: Event) => {
-      const target = event.target
-      if (
-        target instanceof Element &&
-        target.closest('.portal-new-session-main') &&
-        isActive() &&
-        getPrefs().introOnActivate
-      ) {
+      if (isActive() && getPrefs().introOnActivate && isExplicitNewChatTarget(event.target)) {
         spaceBackdrop.playIntro(false)
       }
     }
-    cleanups.push(ctx.addEventListener(window, 'hashchange', onRouteOrNewShortcut))
-    cleanups.push(ctx.addEventListener(window, 'popstate', onRouteOrNewShortcut))
+    const onWindowKeyDown = (event: Event) => {
+      if (!(event instanceof KeyboardEvent)) return
+      if (!isActive() || !getPrefs().introOnActivate) return
+      if (event.altKey || event.shiftKey || !(event.ctrlKey || event.metaKey)) return
+      const key = event.key.toLowerCase()
+      if ((key === 'n' && currentHashPathname() !== '/agents') || key === 't') {
+        spaceBackdrop.playIntro(false)
+      }
+    }
     cleanups.push(ctx.addEventListener(window, 'hermes:new-session-shortcut', onExplicitNewSession))
     cleanups.push(ctx.addEventListener(window, 'click', onWindowClick, true))
+    cleanups.push(ctx.addEventListener(window, 'keydown', onWindowKeyDown, true))
   }
 
   cleanups.push(ctx.setInterval(scheduleSync, 600_000))

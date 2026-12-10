@@ -2302,20 +2302,29 @@ function SpaceSettingsPage() {
 // src/plugin.tsx
 import { jsx as jsx2 } from "react/jsx-runtime";
 var NON_CHAT_PATH_RE = /^\/(settings|command-center|session-import|connections|capabilities|messaging|webhooks|artifacts|cron|inbox|profiles|agents|starmap|design-system)(\/|$)/;
+var EXPLICIT_NEW_CHAT_ARIA_RE = /^new (chat|session)( tab)?$/i;
+var BOOT_QUIET_MS = 1200;
 function currentHashPathname() {
   if (typeof window === "undefined") return "/";
   const raw = window.location.hash.startsWith("#") ? window.location.hash.slice(1) : window.location.hash;
   const pathname = (raw.split("?")[0] || "/").trim();
   return pathname.startsWith("/") ? pathname : `/${pathname}`;
 }
-function isViewingNewChatDraft() {
-  const pathname = currentHashPathname();
-  if (NON_CHAT_PATH_RE.test(pathname)) return false;
-  const storedId = host?.state?.focusedStoredSessionId?.get?.() ?? null;
-  const runtimeId = host?.state?.focusedSessionId?.get?.() ?? null;
-  const busy = Boolean(host?.state?.busy?.get?.());
-  if (busy) return false;
-  return storedId === null && (runtimeId === null || pathname === "/");
+function shouldPlayApertureOnSessionTransition(params) {
+  if (!params.active || !params.introEnabled || params.busy) return false;
+  if (params.now < params.bootQuietUntil) return false;
+  if (NON_CHAT_PATH_RE.test(params.pathname)) return false;
+  return params.prevStoredId !== null && params.nextStoredId === null;
+}
+function isExplicitNewChatTarget(target) {
+  if (typeof Element === "undefined" || !(target instanceof Element)) return false;
+  if (target.closest(".portal-new-session-main, .new-session-option, .portal-session-tab button")) {
+    return true;
+  }
+  const button = target.closest('button, [role="menuitem"], [role="option"]');
+  if (!button) return false;
+  const label = (button.getAttribute("aria-label") || "").trim();
+  return EXPLICIT_NEW_CHAT_ARIA_RE.test(label);
 }
 function startBackdropSync(ctx) {
   if (typeof document === "undefined") return () => {
@@ -2324,14 +2333,23 @@ function startBackdropSync(ctx) {
   const cleanups = [];
   let rafId = 0;
   let prevBusy = Boolean(host?.state?.busy?.get?.());
-  let prevOnNewChat = false;
+  let lastStoredSessionId = host?.state?.focusedStoredSessionId?.get?.() ?? null;
+  const bootQuietUntil = Date.now() + BOOT_QUIET_MS;
   const isActive = () => isSpaceThemeName(root.dataset.hermesTheme);
-  const maybePlayNewChatAperture = () => {
-    const active = isActive();
-    const onNewChat = active && isViewingNewChatDraft();
-    const enteredNewChat = onNewChat && !prevOnNewChat;
-    prevOnNewChat = onNewChat;
-    if (enteredNewChat && getPrefs().introOnActivate) {
+  const handleStoredSessionTransition = () => {
+    const nextStoredId = host?.state?.focusedStoredSessionId?.get?.() ?? null;
+    const prevStoredId = lastStoredSessionId;
+    lastStoredSessionId = nextStoredId;
+    if (shouldPlayApertureOnSessionTransition({
+      active: isActive(),
+      introEnabled: getPrefs().introOnActivate,
+      prevStoredId,
+      nextStoredId,
+      pathname: currentHashPathname(),
+      busy: Boolean(host?.state?.busy?.get?.()),
+      now: Date.now(),
+      bootQuietUntil
+    })) {
       spaceBackdrop.playIntro(false);
     }
   };
@@ -2339,7 +2357,6 @@ function startBackdropSync(ctx) {
     rafId = 0;
     const painted = root.dataset.hermesTheme ?? "";
     if (!isSpaceThemeName(painted)) {
-      prevOnNewChat = false;
       spaceBackdrop.cruise(false);
       spaceBackdrop.hide();
       return;
@@ -2355,7 +2372,6 @@ function startBackdropSync(ctx) {
       effectiveAccent,
       compact
     });
-    maybePlayNewChatAperture();
   };
   const scheduleSync = () => {
     if (!rafId && typeof window !== "undefined") {
@@ -2371,7 +2387,6 @@ function startBackdropSync(ctx) {
     if (active && prefs.warpOnActivity && started) {
       spaceBackdrop.dive();
     }
-    maybePlayNewChatAperture();
   };
   const observer = new MutationObserver(scheduleSync);
   observer.observe(root, {
@@ -2394,33 +2409,31 @@ function startBackdropSync(ctx) {
     cleanups.push(host.state.busy.subscribe(syncActivity));
   }
   if (host?.state?.focusedStoredSessionId?.subscribe) {
-    cleanups.push(host.state.focusedStoredSessionId.subscribe(() => maybePlayNewChatAperture()));
-  }
-  if (host?.state?.focusedSessionId?.subscribe) {
-    cleanups.push(host.state.focusedSessionId.subscribe(() => maybePlayNewChatAperture()));
-  }
-  if (host?.state?.activeSessionId?.subscribe) {
-    cleanups.push(host.state.activeSessionId.subscribe(() => maybePlayNewChatAperture()));
+    cleanups.push(host.state.focusedStoredSessionId.subscribe(handleStoredSessionTransition));
   }
   if (typeof window !== "undefined") {
-    const onRouteOrNewShortcut = () => {
-      maybePlayNewChatAperture();
-    };
     const onExplicitNewSession = () => {
       if (isActive() && getPrefs().introOnActivate) {
         spaceBackdrop.playIntro(false);
       }
     };
     const onWindowClick = (event) => {
-      const target = event.target;
-      if (target instanceof Element && target.closest(".portal-new-session-main") && isActive() && getPrefs().introOnActivate) {
+      if (isActive() && getPrefs().introOnActivate && isExplicitNewChatTarget(event.target)) {
         spaceBackdrop.playIntro(false);
       }
     };
-    cleanups.push(ctx.addEventListener(window, "hashchange", onRouteOrNewShortcut));
-    cleanups.push(ctx.addEventListener(window, "popstate", onRouteOrNewShortcut));
+    const onWindowKeyDown = (event) => {
+      if (!(event instanceof KeyboardEvent)) return;
+      if (!isActive() || !getPrefs().introOnActivate) return;
+      if (event.altKey || event.shiftKey || !(event.ctrlKey || event.metaKey)) return;
+      const key = event.key.toLowerCase();
+      if (key === "n" && currentHashPathname() !== "/agents" || key === "t") {
+        spaceBackdrop.playIntro(false);
+      }
+    };
     cleanups.push(ctx.addEventListener(window, "hermes:new-session-shortcut", onExplicitNewSession));
     cleanups.push(ctx.addEventListener(window, "click", onWindowClick, true));
+    cleanups.push(ctx.addEventListener(window, "keydown", onWindowKeyDown, true));
   }
   cleanups.push(ctx.setInterval(scheduleSync, 6e5));
   if ((root.dataset.hermesTheme ?? "").startsWith("mercury-space")) {
@@ -2608,5 +2621,7 @@ var plugin = {
 };
 var plugin_default = plugin;
 export {
-  plugin_default as default
+  plugin_default as default,
+  isExplicitNewChatTarget,
+  shouldPlayApertureOnSessionTransition
 };
