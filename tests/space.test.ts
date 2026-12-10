@@ -176,6 +176,7 @@ test('built desktop/plugin.js bundle only imports allowed SDK specifiers and reg
     export const THEMES_AREA = 'themes';
     export const PALETTE_AREA = 'palette';
     export const APPEARANCE_AREAS = { extra: 'appearance.extra' };
+    export const STATUSBAR_AREAS = { left: 'statusBar.left', right: 'statusBar.right' };
     export const $accentOverride = { get: () => null, subscribe: () => () => {} };
     export const setAccentOverride = () => {};
     export const requestTheme = () => true;
@@ -251,6 +252,7 @@ test('built desktop/plugin.js bundle only imports allowed SDK specifiers and reg
 
   assert.ok(registered.some(c => c.area === 'themes' && c.id === 'mercury'))
   assert.ok(registered.some(c => c.area === 'appearance.extra'))
+  assert.ok(registered.some(c => c.area === 'statusBar.right' && c.id === 'moon-pill'))
   assert.equal(registered.filter(c => c.area === 'palette').length, 7)
   assert.equal(settingsPages.length, 1)
   assert.equal(settingsPages[0]!.title, 'Mercury')
