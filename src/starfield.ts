@@ -49,7 +49,7 @@ export type ListenerRegistrar = (
 const lerp = (a: number, b: number, t: number): number => a + (b - a) * t
 
 export function hexRgb(hex: string): [number, number, number] {
-  let h = String(hex || '#8fd3ff').replace('#', '')
+  let h = String(hex || '#0000f2').replace('#', '')
   if (h.length === 3) {
     h = h
       .split('')
@@ -57,7 +57,7 @@ export function hexRgb(hex: string): [number, number, number] {
       .join('')
   }
   const n = Number.parseInt(h.slice(0, 6), 16)
-  const v = Number.isFinite(n) ? n : 0x8fd3ff
+  const v = Number.isFinite(n) ? n : 0x0000f2
   return [(v >> 16) & 255, (v >> 8) & 255, v & 255]
 }
 

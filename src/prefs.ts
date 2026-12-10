@@ -25,8 +25,8 @@ export const NOUS_BLUE_HEX = '#0000f2'
 export const QUICKSILVER_HEX = '#dce6f7'
 
 export const SPACE_ACCENTS: ReadonlyArray<readonly [name: string, hex: string]> = [
-  ['Sky', '#8fd3ff'],
   ['Nous Blue', NOUS_BLUE_HEX],
+  ['Sky', '#8fd3ff'],
   ['Violet', '#b9a6ff'],
   ['Amber', '#ffd29a'],
   ['Golden Yellow', '#ffd447'],

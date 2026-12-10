@@ -59,6 +59,7 @@ test('moonPhase and moonAmbience compute accurate synodic illumination', () => {
 })
 
 test('sanitizePrefs clamps out-of-range numbers and rejects malformed fields', () => {
+  assert.equal(DEFAULT_PREFS.accent, '#0000f2')
   assert.deepEqual(sanitizePrefs(null), DEFAULT_PREFS)
   assert.deepEqual(sanitizePrefs('invalid'), DEFAULT_PREFS)
 
