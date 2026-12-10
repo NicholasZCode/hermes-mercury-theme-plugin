@@ -1447,11 +1447,17 @@ function moonAmbience(ms) {
 }
 
 // src/prefs.ts
+var QUICKSILVER_HEX = "#dce6f7";
 var SPACE_ACCENTS = [
   ["Sky", "#8fd3ff"],
+  ["Nous Blue", "#4a84fe"],
   ["Violet", "#b9a6ff"],
   ["Amber", "#ffd29a"],
-  ["Mint", "#9effd8"]
+  ["Golden Yellow", "#ffd447"],
+  ["Mint", "#9effd8"],
+  ["Neon Green", "#39ff88"],
+  ["Scarlet Red", "#ff4d5e"],
+  ["Quicksilver", QUICKSILVER_HEX]
 ];
 var GLASS_LEVELS = [
   ["clear", "Clear"],
@@ -1552,17 +1558,27 @@ function extractThemeAccentSuffix(name) {
   const match = /-accent-([0-9a-f]{6})(?:-(?:light|dark))?$/i.exec(name);
   return match ? `#${match[1].toLowerCase()}` : null;
 }
-function foregroundOnAccent(hex) {
-  const [r, g, b] = hexRgb(hex).map((c) => {
+function rgbLuminance(r, g, b) {
+  const lin = (c) => {
     const s = c / 255;
     return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
-  });
-  const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  return lum > 0.34 ? "#040714" : "#f8faff";
+  };
+  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+}
+function foregroundOnAccent(hex) {
+  const [r, g, b] = hexRgb(hex);
+  return rgbLuminance(r, g, b) > 0.34 ? "#040714" : "#f8faff";
 }
 function darkenForLight(hex) {
   const [r, g, b] = hexRgb(hex);
-  const factor = 0.52;
+  let factor = 0.72;
+  while (factor > 0.28) {
+    const sr = Math.round(r * factor);
+    const sg = Math.round(g * factor);
+    const sb = Math.round(b * factor);
+    if (rgbLuminance(sr, sg, sb) <= 0.155) break;
+    factor -= 0.02;
+  }
   const toHex = (n) => Math.max(0, Math.min(255, Math.round(n * factor))).toString(16).padStart(2, "0");
   return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
 }
@@ -1880,34 +1896,46 @@ function SpaceControls({ showExtended }) {
   const ambience = resolveAmbience(prefs);
   return /* @__PURE__ */ jsxs("div", { "data-space-ui": "", style: { display: "flex", flexDirection: "column", gap: 14 }, children: [
     /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }, children: [
-      /* @__PURE__ */ jsx("span", { style: { fontSize: "0.8125rem", color: "var(--ui-text-secondary)" }, children: "Accent" }),
-      /* @__PURE__ */ jsx("div", { "aria-label": "Space accent", role: "radiogroup", style: { display: "flex", alignItems: "center", gap: 8 }, children: SPACE_ACCENTS.map(([name, hex]) => {
-        const selected = prefs.accent.toLowerCase() === hex.toLowerCase();
-        return /* @__PURE__ */ jsx(
-          "button",
-          {
-            "aria-checked": selected,
-            "aria-label": name,
-            onClick: () => selectSpaceAccent(hex),
-            role: "radio",
-            style: {
-              width: 24,
-              height: 24,
-              borderRadius: "999px",
-              background: hex,
-              border: selected ? "2px solid var(--ui-text-primary)" : "1px solid var(--ui-stroke-secondary)",
-              boxShadow: selected ? `0 0 12px ${hex}` : "none",
-              cursor: "pointer",
-              padding: 0,
-              transition: "transform 140ms ease, box-shadow 140ms ease",
-              transform: selected ? "scale(1.08)" : "scale(1)"
-            },
-            title: `${name} (${hex})`,
-            type: "button"
-          },
-          hex
-        );
-      }) })
+      /* @__PURE__ */ jsx("span", { style: { fontSize: "0.8125rem", color: "var(--ui-text-secondary)", flexShrink: 0 }, children: "Accent" }),
+      /* @__PURE__ */ jsx(
+        "div",
+        {
+          "aria-label": "Space accent",
+          role: "radiogroup",
+          style: { display: "flex", alignItems: "center", justifyContent: "flex-end", flexWrap: "wrap", gap: 7 },
+          children: SPACE_ACCENTS.map(([name, hex]) => {
+            const selected = prefs.accent.toLowerCase() === hex.toLowerCase();
+            const isQuicksilver = hex.toLowerCase() === QUICKSILVER_HEX;
+            const fill = isQuicksilver ? "radial-gradient(circle at 32% 28%, #ffffff 0%, #dce6f7 56%, #9cb2d8 100%)" : hex;
+            const shadow = selected ? isQuicksilver ? "0 0 15px rgba(232, 240, 255, 0.92)" : `0 0 12px ${hex}` : isQuicksilver ? "0 0 9px rgba(220, 230, 247, 0.48)" : "none";
+            return /* @__PURE__ */ jsx(
+              "button",
+              {
+                "aria-checked": selected,
+                "aria-label": name,
+                onClick: () => selectSpaceAccent(hex),
+                role: "radio",
+                style: {
+                  width: 24,
+                  height: 24,
+                  flexShrink: 0,
+                  borderRadius: "999px",
+                  background: fill,
+                  border: selected ? "2px solid var(--ui-text-primary)" : "1px solid var(--ui-stroke-secondary)",
+                  boxShadow: shadow,
+                  cursor: "pointer",
+                  padding: 0,
+                  transition: "transform 140ms ease, box-shadow 140ms ease",
+                  transform: selected ? "scale(1.08)" : "scale(1)"
+                },
+                title: `${name} (${hex})`,
+                type: "button"
+              },
+              hex
+            );
+          })
+        }
+      )
     ] }),
     /* @__PURE__ */ jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 10 }, children: [
       /* @__PURE__ */ jsx(
@@ -2322,8 +2350,27 @@ function buildPaletteCommands() {
     },
     {
       id: "mercury.cycle-accent",
-      label: "Mercury: Cycle accent (Sky, Violet, Amber, Mint)",
-      keywords: ["mercury", "space", "accent", "color", "sky", "violet", "amber", "mint"],
+      label: "Mercury: Cycle accent",
+      keywords: [
+        "mercury",
+        "space",
+        "accent",
+        "color",
+        "sky",
+        "nous",
+        "blue",
+        "violet",
+        "amber",
+        "golden",
+        "yellow",
+        "mint",
+        "neon",
+        "green",
+        "scarlet",
+        "red",
+        "quicksilver",
+        "silver"
+      ],
       run: () => {
         const current = getPrefs().accent.toLowerCase();
         const idx = SPACE_ACCENTS.findIndex(([, hex]) => hex.toLowerCase() === current);

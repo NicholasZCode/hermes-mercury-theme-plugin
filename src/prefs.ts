@@ -21,11 +21,18 @@ export interface SpacePrefs {
   introOnActivate: boolean
 }
 
+export const QUICKSILVER_HEX = '#dce6f7'
+
 export const SPACE_ACCENTS: ReadonlyArray<readonly [name: string, hex: string]> = [
   ['Sky', '#8fd3ff'],
+  ['Nous Blue', '#4a84fe'],
   ['Violet', '#b9a6ff'],
   ['Amber', '#ffd29a'],
-  ['Mint', '#9effd8']
+  ['Golden Yellow', '#ffd447'],
+  ['Mint', '#9effd8'],
+  ['Neon Green', '#39ff88'],
+  ['Scarlet Red', '#ff4d5e'],
+  ['Quicksilver', QUICKSILVER_HEX]
 ] as const
 
 export const GLASS_LEVELS: ReadonlyArray<readonly [id: GlassDepth, label: string]> = [

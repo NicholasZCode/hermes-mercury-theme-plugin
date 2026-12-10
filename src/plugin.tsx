@@ -168,8 +168,27 @@ function buildPaletteCommands(): Array<{ id: string; area: string; data: Palette
     },
     {
       id: 'mercury.cycle-accent',
-      label: 'Mercury: Cycle accent (Sky, Violet, Amber, Mint)',
-      keywords: ['mercury', 'space', 'accent', 'color', 'sky', 'violet', 'amber', 'mint'],
+      label: 'Mercury: Cycle accent',
+      keywords: [
+        'mercury',
+        'space',
+        'accent',
+        'color',
+        'sky',
+        'nous',
+        'blue',
+        'violet',
+        'amber',
+        'golden',
+        'yellow',
+        'mint',
+        'neon',
+        'green',
+        'scarlet',
+        'red',
+        'quicksilver',
+        'silver'
+      ],
       run: () => {
         const current = getPrefs().accent.toLowerCase()
         const idx = SPACE_ACCENTS.findIndex(([, hex]) => hex.toLowerCase() === current)
