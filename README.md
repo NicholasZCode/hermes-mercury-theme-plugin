@@ -23,8 +23,8 @@
 - **Real-Time Lunar Ambience**
   - Sky brightness, nebula density, and airglow follow tonight's astronomical **Moon illumination** (`0%` pitch-black New Moon → `100%` luminous indigo Full Moon), recalculated locally with zero network requests.
   - Toggle **Manual ambience** anytime to dial in your exact sky glow (`0% – 100%`).
-- **Four Cosmic Accents & Smoked Glass**
-  - Switch live between **Sky** (`#8fd3ff`), **Violet** (`#b9a6ff`), **Amber** (`#ffd29a`), and **Mint** (`#9effd8`), or use Hermes Desktop's built-in Accent Picker.
+- **Nine Cosmic Accents & Smoked Glass**
+  - Switch live between **Sky** (`#8fd3ff`), **Nous Blue** (`#4a84fe`), **Violet** (`#b9a6ff`), **Amber** (`#ffd29a`), **Golden Yellow** (`#ffd447`), **Mint** (`#9effd8`), **Neon Green** (`#39ff88`), **Scarlet Red** (`#ff4d5e`), and moonlight **Quicksilver** (`#dce6f7`), or use Hermes Desktop's built-in Accent Picker.
   - Three smoked-glass readability presets (**Clear**, **Balanced**, **Deep**) plus an automatic high-contrast observatory frost veil if Hermes is switched to Light mode.
 - **Aperture Shutter Intro**
   - Optional 2.1-second horizontal beam split on first activation per launch (`prefers-reduced-motion` aware).
@@ -84,7 +84,7 @@ hermes config set display.skin mercury
   - `Mercury: Apply theme`
   - `Mercury: Trigger warp dive`
   - `Mercury: Reset starfield zoom`
-  - `Mercury: Cycle accent (Sky, Violet, Amber, Mint)`
+  - `Mercury: Cycle accent`
   - `Mercury: Cycle glass depth (Clear, Balanced, Deep)`
   - `Mercury: Toggle moon ambience override`
 

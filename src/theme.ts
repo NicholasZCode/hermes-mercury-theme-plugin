@@ -27,20 +27,31 @@ export function extractThemeAccentSuffix(name: string | null | undefined): strin
   return match ? `#${match[1]!.toLowerCase()}` : null
 }
 
-/** Pick dark or white foreground ink with proper contrast on an accent fill. */
-function foregroundOnAccent(hex: string): string {
-  const [r, g, b] = hexRgb(hex).map(c => {
+function rgbLuminance(r: number, g: number, b: number): number {
+  const lin = (c: number) => {
     const s = c / 255
     return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4)
-  }) as [number, number, number]
-  const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b
-  return lum > 0.34 ? '#040714' : '#f8faff'
+  }
+  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
 }
 
-/** Deepen a bright cosmic pastel accent so it clears AA contrast on light-mode paper. */
+/** Pick dark or white foreground ink with proper contrast on an accent fill. */
+function foregroundOnAccent(hex: string): string {
+  const [r, g, b] = hexRgb(hex)
+  return rgbLuminance(r, g, b) > 0.34 ? '#040714' : '#f8faff'
+}
+
+/** Deepen bright cosmic & moonlight accents adaptively so every swatch clears >= 4.5:1 AA contrast on light-mode paper. */
 function darkenForLight(hex: string): string {
   const [r, g, b] = hexRgb(hex)
-  const factor = 0.52
+  let factor = 0.72
+  while (factor > 0.28) {
+    const sr = Math.round(r * factor)
+    const sg = Math.round(g * factor)
+    const sb = Math.round(b * factor)
+    if (rgbLuminance(sr, sg, sb) <= 0.155) break
+    factor -= 0.02
+  }
   const toHex = (n: number) => Math.max(0, Math.min(255, Math.round(n * factor))).toString(16).padStart(2, '0')
   return `#${toHex(r)}${toHex(g)}${toHex(b)}`
 }

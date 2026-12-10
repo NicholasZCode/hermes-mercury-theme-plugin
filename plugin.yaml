@@ -3,9 +3,10 @@ version: "0.1.0"
 manifest_version: 2
 description: >-
   Mercury theme for Hermes Desktop: an interactive 3D sky-sphere starfield and fractal deep
-  field behind smoked-glass panels, Sora typography, real-time lunar-phase ambience, four cosmic
-  accents (Sky, Violet, Amber, Mint), warp dive burst on message send, and an optional
-  Aperture shutter intro. Works in both the redesigned Portal shell and Classic shell.
+  field behind smoked-glass panels, Sora typography, real-time lunar-phase ambience, nine cosmic
+  accents (Sky, Nous Blue, Violet, Amber, Golden Yellow, Mint, Neon Green, Scarlet Red, and
+  Quicksilver), warp dive burst on message send, and an optional Aperture shutter intro. Works
+  in both the redesigned Portal shell and Classic shell.
 author: NicholasZCode
 license: MIT
 homepage: https://github.com/NicholasZCode/hermes-mercury-theme-plugin

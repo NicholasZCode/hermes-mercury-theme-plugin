@@ -125,7 +125,8 @@ test('starfield math helpers handle night, balanced, and luminous ambience stops
   assert.equal(starCount(5, false), 7000)
 })
 
-test('theme matching and WCAG contrast floors pass across all four Mercury accents', () => {
+test('theme matching and WCAG contrast floors pass across all nine Mercury accents', () => {
+  assert.equal(SPACE_ACCENTS.length, 9)
   assert.equal(isSpaceThemeName('mercury'), true)
   assert.equal(isSpaceThemeName('mercury-dark'), true)
   assert.equal(isSpaceThemeName('mercury-light'), true)
@@ -138,20 +139,20 @@ test('theme matching and WCAG contrast floors pass across all four Mercury accen
   assert.equal(extractThemeAccentSuffix('mercury-accent-9effd8-dark'), '#9effd8')
   assert.equal(extractThemeAccentSuffix('mercury'), null)
 
-  for (const [, hex] of SPACE_ACCENTS) {
+  for (const [name, hex] of SPACE_ACCENTS) {
     const dark = buildDarkColors(hex)
     const light = buildLightColors(hex)
     const theme = buildSpaceTheme(hex)
 
     assert.equal(theme.name, THEME_NAME)
     // Body ink >= 12:1, muted ink >= 4.5:1, primary accent >= 4.5:1 on both dark and light grounds
-    assert.ok(contrast(dark.foreground, dark.background) >= 12, `dark body contrast for ${hex}`)
-    assert.ok(contrast(dark.mutedForeground, dark.background) >= 4.5, `dark muted contrast for ${hex}`)
-    assert.ok(contrast(dark.primary, dark.background) >= 4.5, `dark accent contrast for ${hex}`)
+    assert.ok(contrast(dark.foreground, dark.background) >= 12, `dark body contrast for ${name} (${hex})`)
+    assert.ok(contrast(dark.mutedForeground, dark.background) >= 4.5, `dark muted contrast for ${name} (${hex})`)
+    assert.ok(contrast(dark.primary, dark.background) >= 4.5, `dark accent contrast for ${name} (${hex})`)
 
-    assert.ok(contrast(light.foreground, light.background) >= 12, `light body contrast for ${hex}`)
-    assert.ok(contrast(light.mutedForeground, light.background) >= 4.5, `light muted contrast for ${hex}`)
-    assert.ok(contrast(light.primary, light.background) >= 3.5, `light accent contrast for ${hex}`)
+    assert.ok(contrast(light.foreground, light.background) >= 12, `light body contrast for ${name} (${hex})`)
+    assert.ok(contrast(light.mutedForeground, light.background) >= 4.5, `light muted contrast for ${name} (${hex})`)
+    assert.ok(contrast(light.primary, light.background) >= 4.5, `light accent contrast for ${name} (${hex})`)
   }
 })
 

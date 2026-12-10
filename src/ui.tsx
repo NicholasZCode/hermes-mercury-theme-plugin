@@ -16,6 +16,7 @@ import {
   GLASS_LEVELS,
   getPrefs,
   type GlassDepth,
+  QUICKSILVER_HEX,
   resetPrefs,
   resolveAmbience,
   SPACE_ACCENTS,
@@ -148,10 +149,25 @@ function SpaceControls({ showExtended }: { showExtended: boolean }) {
     <div data-space-ui="" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
       {/* Accent swatches */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-        <span style={{ fontSize: '0.8125rem', color: 'var(--ui-text-secondary)' }}>Accent</span>
-        <div aria-label="Space accent" role="radiogroup" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <span style={{ fontSize: '0.8125rem', color: 'var(--ui-text-secondary)', flexShrink: 0 }}>Accent</span>
+        <div
+          aria-label="Space accent"
+          role="radiogroup"
+          style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'wrap', gap: 7 }}
+        >
           {SPACE_ACCENTS.map(([name, hex]) => {
             const selected = prefs.accent.toLowerCase() === hex.toLowerCase()
+            const isQuicksilver = hex.toLowerCase() === QUICKSILVER_HEX
+            const fill = isQuicksilver
+              ? 'radial-gradient(circle at 32% 28%, #ffffff 0%, #dce6f7 56%, #9cb2d8 100%)'
+              : hex
+            const shadow = selected
+              ? isQuicksilver
+                ? '0 0 15px rgba(232, 240, 255, 0.92)'
+                : `0 0 12px ${hex}`
+              : isQuicksilver
+                ? '0 0 9px rgba(220, 230, 247, 0.48)'
+                : 'none'
             return (
               <button
                 aria-checked={selected}
@@ -162,10 +178,11 @@ function SpaceControls({ showExtended }: { showExtended: boolean }) {
                 style={{
                   width: 24,
                   height: 24,
+                  flexShrink: 0,
                   borderRadius: '999px',
-                  background: hex,
+                  background: fill,
                   border: selected ? '2px solid var(--ui-text-primary)' : '1px solid var(--ui-stroke-secondary)',
-                  boxShadow: selected ? `0 0 12px ${hex}` : 'none',
+                  boxShadow: shadow,
                   cursor: 'pointer',
                   padding: 0,
                   transition: 'transform 140ms ease, box-shadow 140ms ease',
