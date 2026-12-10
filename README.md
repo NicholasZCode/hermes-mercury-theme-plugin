@@ -33,16 +33,22 @@
 
 Requires **Hermes Agent `>=0.23.1`** with **Hermes Desktop**.
 
-### From GitHub / CLI
+### Option 1 — In Hermes Desktop (No Terminal Needed)
+
+1. Open **Hermes Market → Plugins** (or **Capabilities → Plugins** in the classic interface) and click **Install from URL** / **Install plugin**.
+2. Paste:
+   ```text
+   https://github.com/NicholasZCode/hermes-mercury-theme-plugin
+   ```
+3. Switch to the theme from **Settings → Appearance → Theme → Mercury**, via `⌘K` / `Ctrl+K` (**Mercury: Apply theme**), or by typing `/skin mercury` in chat.
+
+### Option 2 — From the CLI
 
 ```bash
 hermes plugins install https://github.com/NicholasZCode/hermes-mercury-theme-plugin
 ```
 
-Then in **Hermes Desktop**:
-
-1. Open **Hermes Market → Plugins** (or **Settings → Plugins** / **Capabilities → Plugins**) and enable **Mercury** (**Desktop** switch).
-2. Switch to the theme from **Settings → Appearance → Theme → Mercury**, via `⌘K` / `Ctrl+K` (**Mercury: Apply theme**), or by typing `/skin mercury` in chat.
+Then in **Hermes Desktop**, open **Hermes Market → Plugins**, select **Mercury**, enable **Desktop**, and apply the **Mercury** theme.
 
 ### Local Development / Side-Load
 
