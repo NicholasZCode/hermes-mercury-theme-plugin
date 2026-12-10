@@ -41,9 +41,20 @@ export function foregroundOnAccent(hex: string): string {
   return rgbLuminance(r, g, b) > 0.34 ? '#040714' : '#f8faff'
 }
 
+/** Lift ultra-deep brand fills (like Nous Blue `#0000f2`) when used as thin link/ring ink on near-black ground. */
+export function liftInkForDark(hex: string): string {
+  const [r, g, b] = hexRgb(hex)
+  if (rgbLuminance(r, g, b) >= 0.12) return hex
+  // Match Portal's `--portal-raw-blue-ink-dark` (#8585ff) lift for deep ultramarine fills on dark surfaces
+  const lift = (c: number) => Math.min(255, Math.round(c + (255 - c) * 0.52))
+  const toHex = (n: number) => n.toString(16).padStart(2, '0')
+  return `#${toHex(lift(r))}${toHex(lift(g))}${toHex(lift(b))}`
+}
+
 /** Deepen bright cosmic & moonlight accents adaptively so every swatch clears >= 4.5:1 AA contrast on light-mode paper. */
 export function darkenForLight(hex: string): string {
   const [r, g, b] = hexRgb(hex)
+  if (rgbLuminance(r, g, b) <= 0.155) return hex
   let factor = 0.72
   while (factor > 0.28) {
     const sr = Math.round(r * factor)

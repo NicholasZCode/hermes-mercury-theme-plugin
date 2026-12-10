@@ -1014,8 +1014,16 @@ function foregroundOnAccent(hex) {
   const [r, g, b] = hexRgb(hex);
   return rgbLuminance(r, g, b) > 0.34 ? "#040714" : "#f8faff";
 }
+function liftInkForDark(hex) {
+  const [r, g, b] = hexRgb(hex);
+  if (rgbLuminance(r, g, b) >= 0.12) return hex;
+  const lift = (c) => Math.min(255, Math.round(c + (255 - c) * 0.52));
+  const toHex = (n) => n.toString(16).padStart(2, "0");
+  return `#${toHex(lift(r))}${toHex(lift(g))}${toHex(lift(b))}`;
+}
 function darkenForLight(hex) {
   const [r, g, b] = hexRgb(hex);
+  if (rgbLuminance(r, g, b) <= 0.155) return hex;
   let factor = 0.72;
   while (factor > 0.28) {
     const sr = Math.round(r * factor);
@@ -1640,6 +1648,7 @@ var SpaceBackdropManager = class {
     const preset = GLASS_PRESETS[state.prefs.glass] ?? GLASS_PRESETS.balanced;
     const accent = state.effectiveAccent;
     const fg = foregroundOnAccent(accent);
+    const darkInk = liftInkForDark(accent);
     const lightAccent = darkenForLight(accent);
     document.documentElement.setAttribute(GLASS_ATTR, state.prefs.glass);
     this.dynamicStyleEl.textContent = `:root[${ROOT_ATTR}] {
@@ -1653,7 +1662,7 @@ var SpaceBackdropManager = class {
 :root.dark[${ROOT_ATTR}][data-shell='portal'] {
   --portal-raw-accent: ${accent};
   --portal-raw-accent-on: ${fg};
-  --portal-raw-accent-ink-dark: ${accent};
+  --portal-raw-accent-ink-dark: ${darkInk};
   --portal-surface-brand: ${accent};
   --portal-text-on-brand: ${fg};
   --portal-composer-cta-fill: ${accent};
@@ -1732,10 +1741,11 @@ function moonAmbience(ms) {
 }
 
 // src/prefs.ts
+var NOUS_BLUE_HEX = "#0000f2";
 var QUICKSILVER_HEX = "#dce6f7";
 var SPACE_ACCENTS = [
   ["Sky", "#8fd3ff"],
-  ["Nous Blue", "#4a84fe"],
+  ["Nous Blue", NOUS_BLUE_HEX],
   ["Violet", "#b9a6ff"],
   ["Amber", "#ffd29a"],
   ["Golden Yellow", "#ffd447"],
@@ -1773,8 +1783,10 @@ function sanitizePrefs(raw) {
     return { ...DEFAULT_PREFS };
   }
   const v = raw;
+  const rawAccent = isHexColor(v.accent) ? v.accent.toLowerCase() : DEFAULT_PREFS.accent;
+  const accent = rawAccent === "#4a84fe" ? NOUS_BLUE_HEX : rawAccent;
   return {
-    accent: isHexColor(v.accent) ? v.accent.toLowerCase() : DEFAULT_PREFS.accent,
+    accent,
     stars: clamp(v.stars, FIELD_RANGE.stars, DEFAULT_PREFS.stars),
     drift: clamp(v.drift, FIELD_RANGE.drift, DEFAULT_PREFS.drift),
     ambience: clamp(v.ambience, FIELD_RANGE.ambience, DEFAULT_PREFS.ambience),
