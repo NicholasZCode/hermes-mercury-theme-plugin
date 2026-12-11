@@ -9,6 +9,36 @@ import { hexRgb } from './starfield'
 export const PLUGIN_ID = 'mercury'
 export const PLUGIN_LABEL = 'Mercury'
 export const THEME_NAME = 'mercury'
+export const DEFAULT_ACCENT_HEX = '#0000f2'
+
+/**
+ * Exact hex values for Hermes Desktop's Portal shell accent swatches
+ * (`<html data-portal-accent="...">` in `app/redesign/tokens/raw.css`).
+ * Blue is the default and omits the attribute.
+ */
+export const PORTAL_ACCENT_HEX: Readonly<Record<string, string>> = {
+  blue: '#0000f2',
+  violet: '#6d28d9',
+  pink: '#b0124f',
+  red: '#c40d0d',
+  orange: '#a33f00',
+  yellow: '#f2f200',
+  green: '#00f279',
+  cyan: '#00f2f2'
+}
+
+const HEX_COLOR_RE = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i
+
+function normalizeHexColor(value: string | null | undefined): string | null {
+  if (typeof value !== 'string') return null
+  const trimmed = value.trim()
+  if (!HEX_COLOR_RE.test(trimmed)) return null
+  if (trimmed.length === 4) {
+    const [, r, g, b] = trimmed
+    return `#${r}${r}${g}${g}${b}${b}`.toLowerCase()
+  }
+  return trimmed.toLowerCase()
+}
 
 /**
  * True when the painted theme name resolves to Mercury (including light/dark suffixes
@@ -27,6 +57,28 @@ export function extractThemeAccentSuffix(name: string | null | undefined): strin
   return match ? `#${match[1]!.toLowerCase()}` : null
 }
 
+/**
+ * Resolve the active accent hex from Hermes Desktop's built-in Appearance accent picker:
+ * - Classic shell: `$accentOverride` or a `-accent-<hex>` retinted theme name
+ * - Portal shell: `<html data-portal-accent="...">` (absent for default Nous Blue)
+ * Falls back to Nous Blue (`#0000f2`).
+ */
+export function resolveEffectiveAccent(
+  accentOverride: string | null | undefined,
+  paintedThemeName: string | null | undefined,
+  portalAccent?: string | null,
+  fallback = DEFAULT_ACCENT_HEX
+): string {
+  const fromPortal =
+    typeof portalAccent === 'string' ? PORTAL_ACCENT_HEX[portalAccent.trim().toLowerCase()] ?? null : null
+  return (
+    normalizeHexColor(accentOverride) ??
+    extractThemeAccentSuffix(paintedThemeName) ??
+    fromPortal ??
+    fallback
+  )
+}
+
 function rgbLuminance(r: number, g: number, b: number): number {
   const lin = (c: number) => {
     const s = c / 255
@@ -35,17 +87,24 @@ function rgbLuminance(r: number, g: number, b: number): number {
   return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
 }
 
-/** Pick dark or white foreground ink with proper contrast on an accent fill. */
+/** Pick dark or white foreground ink with maximum WCAG contrast on any accent fill. */
 export function foregroundOnAccent(hex: string): string {
   const [r, g, b] = hexRgb(hex)
-  return rgbLuminance(r, g, b) > 0.34 ? '#040714' : '#f8faff'
+  const bgL = rgbLuminance(r, g, b)
+  const darkInk = '#040714'
+  const lightInk = '#f8faff'
+  const darkL = rgbLuminance(4, 7, 20)
+  const lightL = rgbLuminance(248, 250, 255)
+  const contrastDark = (bgL + 0.05) / (darkL + 0.05)
+  const contrastLight = (lightL + 0.05) / (bgL + 0.05)
+  return contrastDark >= contrastLight ? darkInk : lightInk
 }
 
-/** Lift ultra-deep brand fills (like Nous Blue `#0000f2`) when used as thin link/ring ink on near-black ground. */
+/** Lift ultra-deep brand fills (like Nous Blue `#0000f2` or Red `#c40d0d`) when used as thin link/ring ink on near-black ground. */
 export function liftInkForDark(hex: string): string {
   const [r, g, b] = hexRgb(hex)
-  if (rgbLuminance(r, g, b) >= 0.12) return hex
-  // Match Portal's `--portal-raw-blue-ink-dark` (#8585ff) lift for deep ultramarine fills on dark surfaces
+  if (rgbLuminance(r, g, b) >= 0.15) return hex
+  // Match Portal's `--portal-raw-blue-ink-dark` (#8585ff) lift for deep fills on dark surfaces
   const lift = (c: number) => Math.min(255, Math.round(c + (255 - c) * 0.52))
   const toHex = (n: number) => n.toString(16).padStart(2, '0')
   return `#${toHex(lift(r))}${toHex(lift(g))}${toHex(lift(b))}`
