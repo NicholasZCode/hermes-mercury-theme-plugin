@@ -323,6 +323,8 @@ function buildPaletteCommands(): Array<{ id: string; area: string; data: Palette
 const plugin: HermesPlugin = {
   id: PLUGIN_ID,
   name: PLUGIN_LABEL,
+  description:
+    'Interactive 3D sky-sphere starfield, fractal deep-field zoom, Sora typography, lunar ambience, nine cosmic accents, and smoked-glass panels for Hermes Desktop.',
   register(ctx: PluginContext) {
     bindPrefsStorage(ctx.storage)
     spaceBackdrop.attach(ctx)

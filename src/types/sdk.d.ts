@@ -152,6 +152,7 @@ declare module '@hermes/plugin-sdk' {
   export interface HermesPlugin {
     id: string
     name?: string
+    description?: string
     defaultEnabled?: boolean
     capabilities?: readonly string[]
     register: (ctx: PluginContext) => void
