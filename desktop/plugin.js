@@ -2652,6 +2652,7 @@ function buildPaletteCommands() {
 var plugin = {
   id: PLUGIN_ID,
   name: PLUGIN_LABEL,
+  description: "Interactive 3D sky-sphere starfield, fractal deep-field zoom, Sora typography, lunar ambience, nine cosmic accents, and smoked-glass panels for Hermes Desktop.",
   register(ctx) {
     bindPrefsStorage(ctx.storage);
     spaceBackdrop.attach(ctx);
