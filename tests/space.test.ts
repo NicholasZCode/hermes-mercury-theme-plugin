@@ -12,7 +12,6 @@ import {
   resetPrefs,
   resolveAmbience,
   sanitizePrefs,
-  SPACE_ACCENTS,
   updatePrefs
 } from '../src/prefs'
 import { moonAmbience, moonPhase } from '../src/sky'
@@ -21,9 +20,12 @@ import {
   buildDarkColors,
   buildLightColors,
   buildSpaceTheme,
+  DEFAULT_ACCENT_HEX,
   extractThemeAccentSuffix,
   isSpaceThemeName,
   liftInkForDark,
+  PORTAL_ACCENT_HEX,
+  resolveEffectiveAccent,
   THEME_NAME
 } from '../src/theme'
 
@@ -58,13 +60,12 @@ test('moonPhase and moonAmbience compute accurate synodic illumination', () => {
   assert.ok(moonAmbience(fullMoonMs) >= 0.99)
 })
 
-test('sanitizePrefs clamps out-of-range numbers and rejects malformed fields', () => {
-  assert.equal(DEFAULT_PREFS.accent, '#0000f2')
+test('sanitizePrefs clamps out-of-range numbers and ignores legacy/malformed fields', () => {
   assert.deepEqual(sanitizePrefs(null), DEFAULT_PREFS)
   assert.deepEqual(sanitizePrefs('invalid'), DEFAULT_PREFS)
 
   const cleaned = sanitizePrefs({
-    accent: 'not-a-color',
+    accent: '#b9a6ff',
     stars: 99,
     drift: -4,
     ambience: 2.5,
@@ -74,7 +75,7 @@ test('sanitizePrefs clamps out-of-range numbers and rejects malformed fields', (
     introOnActivate: false
   })
 
-  assert.equal(cleaned.accent, DEFAULT_PREFS.accent)
+  assert.equal('accent' in cleaned, false)
   assert.equal(cleaned.stars, 2.2)
   assert.equal(cleaned.drift, 0)
   assert.equal(cleaned.ambience, 1)
@@ -94,8 +95,7 @@ test('prefs store persists to bound storage and resolves lunar vs manual ambienc
   })
 
   assert.deepEqual(getPrefs(), DEFAULT_PREFS)
-  updatePrefs({ accent: '#B9A6FF', stars: 1.6, ambienceOverride: true, ambience: 0.72 })
-  assert.equal(getPrefs().accent, '#b9a6ff')
+  updatePrefs({ stars: 1.6, ambienceOverride: true, ambience: 0.72 })
   assert.equal(getPrefs().stars, 1.6)
   assert.equal(resolveAmbience(getPrefs(), Date.UTC(2000, 0, 6, 18, 14)), 0.72)
 
@@ -127,8 +127,8 @@ test('starfield math helpers handle night, balanced, and luminous ambience stops
   assert.equal(starCount(5, false), 7000)
 })
 
-test('theme matching and WCAG contrast floors pass across all nine Mercury accents', () => {
-  assert.equal(SPACE_ACCENTS.length, 9)
+test('theme matching, Hermes accent resolution, and WCAG contrast floors pass across default accents', () => {
+  assert.equal(DEFAULT_ACCENT_HEX, '#0000f2')
   assert.equal(isSpaceThemeName('mercury'), true)
   assert.equal(isSpaceThemeName('mercury-dark'), true)
   assert.equal(isSpaceThemeName('mercury-light'), true)
@@ -141,13 +141,23 @@ test('theme matching and WCAG contrast floors pass across all nine Mercury accen
   assert.equal(extractThemeAccentSuffix('mercury-accent-9effd8-dark'), '#9effd8')
   assert.equal(extractThemeAccentSuffix('mercury'), null)
 
-  for (const [name, hex] of SPACE_ACCENTS) {
+  assert.equal(resolveEffectiveAccent('#EC4899', 'mercury-accent-22c55e', 'yellow'), '#ec4899')
+  assert.equal(resolveEffectiveAccent('#0af', 'mercury', 'yellow'), '#00aaff')
+  assert.equal(resolveEffectiveAccent(null, 'mercury-accent-22c55e-dark', 'yellow'), '#22c55e')
+  assert.equal(resolveEffectiveAccent(null, 'mercury', 'yellow'), '#f2f200')
+  assert.equal(resolveEffectiveAccent(null, 'mercury', 'cyan'), '#00f2f2')
+  assert.equal(resolveEffectiveAccent(null, 'mercury', 'violet'), '#6d28d9')
+  assert.equal(resolveEffectiveAccent(null, 'mercury', 'unknown'), DEFAULT_ACCENT_HEX)
+  assert.equal(resolveEffectiveAccent('not-a-color', 'mercury', null), DEFAULT_ACCENT_HEX)
+  assert.equal(resolveEffectiveAccent(null, 'mercury', undefined), DEFAULT_ACCENT_HEX)
+
+  for (const [name, hex] of Object.entries(PORTAL_ACCENT_HEX)) {
     const dark = buildDarkColors(hex)
     const light = buildLightColors(hex)
     const theme = buildSpaceTheme(hex)
 
     assert.equal(theme.name, THEME_NAME)
-    // Body ink >= 12:1, muted ink >= 4.5:1, lifted dark link ink >= 4.5:1 against sky, and CTA icon ink >= 3:1 on accent fill
+    // Body ink >= 12:1, muted ink >= 4.5:1, lifted dark link ink >= 3.5:1 against sky, and CTA icon ink >= 3:1 on accent fill
     assert.ok(contrast(dark.foreground, dark.background) >= 12, `dark body contrast for ${name} (${hex})`)
     assert.ok(contrast(dark.mutedForeground, dark.background) >= 4.5, `dark muted contrast for ${name} (${hex})`)
     assert.ok(contrast(liftInkForDark(dark.primary), dark.background) >= 3.5, `dark accent ink contrast for ${name} (${hex})`)
@@ -253,7 +263,7 @@ test('built desktop/plugin.js bundle only imports allowed SDK specifiers and reg
   assert.ok(registered.some(c => c.area === 'themes' && c.id === 'mercury'))
   assert.ok(registered.some(c => c.area === 'appearance.extra'))
   assert.ok(registered.some(c => c.area === 'statusBar.right' && c.id === 'moon-pill'))
-  assert.equal(registered.filter(c => c.area === 'palette').length, 7)
+  assert.equal(registered.filter(c => c.area === 'palette').length, 6)
   assert.equal(settingsPages.length, 1)
   assert.equal(settingsPages[0]!.title, 'Mercury')
 

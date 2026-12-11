@@ -1,7 +1,7 @@
 import { createBudgetedLoop, type PluginContext } from '@hermes/plugin-sdk'
 import { type GlassDepth, type SpacePrefs } from './prefs'
 import { Starfield } from './starfield'
-import { darkenForLight, foregroundOnAccent, liftInkForDark } from './theme'
+import { darkenForLight, foregroundOnAccent } from './theme'
 
 const LAYER_ID = 'mercury-backdrop'
 const STYLE_ID = 'mercury-backdrop-style'
@@ -573,7 +573,6 @@ class SpaceBackdropManager {
     const preset = GLASS_PRESETS[state.prefs.glass] ?? GLASS_PRESETS.balanced
     const accent = state.effectiveAccent
     const fg = foregroundOnAccent(accent)
-    const darkInk = liftInkForDark(accent)
     const lightAccent = darkenForLight(accent)
     document.documentElement.setAttribute(GLASS_ATTR, state.prefs.glass)
     this.dynamicStyleEl.textContent = `:root[${ROOT_ATTR}] {
@@ -585,21 +584,11 @@ class SpaceBackdropManager {
   --sp-card-keep: ${preset.cardKeep};
 }
 :root.dark[${ROOT_ATTR}][data-shell='portal'] {
-  --portal-raw-accent: ${accent};
-  --portal-raw-accent-on: ${fg};
-  --portal-raw-accent-ink-dark: ${darkInk};
-  --portal-surface-brand: ${accent};
-  --portal-text-on-brand: ${fg};
-  --portal-composer-cta-fill: ${accent};
-  --portal-composer-cta-ink: ${fg};
+  --portal-composer-cta-fill: var(--portal-raw-accent, ${accent});
+  --portal-composer-cta-ink: var(--portal-raw-accent-on, ${fg});
 }
 :root:not(.dark)[${ROOT_ATTR}][data-shell='portal'] {
-  --portal-raw-accent: ${lightAccent};
-  --portal-raw-accent-on: #ffffff;
-  --portal-raw-accent-ink-light: ${lightAccent};
-  --portal-surface-brand: ${lightAccent};
-  --portal-text-on-brand: #ffffff;
-  --portal-composer-cta-fill: ${lightAccent};
+  --portal-composer-cta-fill: var(--portal-raw-accent-ink-light, ${lightAccent});
   --portal-composer-cta-ink: #ffffff;
 }`
   }

@@ -3,8 +3,6 @@ import { moonAmbience } from './sky'
 export type GlassDepth = 'clear' | 'balanced' | 'deep'
 
 export interface SpacePrefs {
-  /** Signature Space accent hex (used when Desktop has no global accent override). */
-  accent: string
   /** Star density multiplier (0.3 .. 2.2, default 1.0 -> 3,200 sky-sphere stars + deep field). */
   stars: number
   /** Sky drift and meteor pace (0 .. 3.0, default 1.0; 0 holds sky rotation still). */
@@ -23,21 +21,6 @@ export interface SpacePrefs {
   statusbarMoon: boolean
 }
 
-export const NOUS_BLUE_HEX = '#0000f2'
-export const QUICKSILVER_HEX = '#dce6f7'
-
-export const SPACE_ACCENTS: ReadonlyArray<readonly [name: string, hex: string]> = [
-  ['Nous Blue', NOUS_BLUE_HEX],
-  ['Sky', '#8fd3ff'],
-  ['Violet', '#b9a6ff'],
-  ['Amber', '#ffd29a'],
-  ['Golden Yellow', '#ffd447'],
-  ['Mint', '#9effd8'],
-  ['Neon Green', '#39ff14'],
-  ['Scarlet Red', '#d61118'],
-  ['Quicksilver', QUICKSILVER_HEX]
-] as const
-
 export const GLASS_LEVELS: ReadonlyArray<readonly [id: GlassDepth, label: string]> = [
   ['clear', 'Clear'],
   ['balanced', 'Balanced'],
@@ -51,7 +34,6 @@ export const FIELD_RANGE = {
 }
 
 export const DEFAULT_PREFS: SpacePrefs = {
-  accent: SPACE_ACCENTS[0][1],
   stars: 1,
   drift: 1,
   ambience: 0.5,
@@ -74,9 +56,6 @@ const clamp = (value: unknown, [min, max]: readonly [number, number], fallback: 
     ? Math.min(max, Math.max(min, Math.round(value * 100) / 100))
     : fallback
 
-const isHexColor = (value: unknown): value is string =>
-  typeof value === 'string' && /^#[0-9a-fA-F]{6}$/.test(value)
-
 const isGlassDepth = (value: unknown): value is GlassDepth =>
   value === 'clear' || value === 'balanced' || value === 'deep'
 
@@ -86,10 +65,7 @@ export function sanitizePrefs(raw: unknown): SpacePrefs {
     return { ...DEFAULT_PREFS }
   }
   const v = raw as Partial<Record<keyof SpacePrefs, unknown>>
-  const rawAccent = isHexColor(v.accent) ? v.accent.toLowerCase() : DEFAULT_PREFS.accent
-  const accent = rawAccent === '#4a84fe' ? NOUS_BLUE_HEX : rawAccent
   return {
-    accent,
     stars: clamp(v.stars, FIELD_RANGE.stars, DEFAULT_PREFS.stars),
     drift: clamp(v.drift, FIELD_RANGE.drift, DEFAULT_PREFS.drift),
     ambience: clamp(v.ambience, FIELD_RANGE.ambience, DEFAULT_PREFS.ambience),

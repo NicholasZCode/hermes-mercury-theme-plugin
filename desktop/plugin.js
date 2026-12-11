@@ -4,8 +4,7 @@ import {
   APPEARANCE_AREAS,
   host as host2,
   PALETTE_AREA,
-  requestTheme as requestTheme2,
-  setAccentOverride as setAccentOverride2,
+  requestTheme,
   STATUSBAR_AREAS,
   THEMES_AREA
 } from "@hermes/plugin-sdk";
@@ -994,6 +993,28 @@ var Starfield = class {
 var PLUGIN_ID = "mercury";
 var PLUGIN_LABEL = "Mercury";
 var THEME_NAME = "mercury";
+var DEFAULT_ACCENT_HEX = "#0000f2";
+var PORTAL_ACCENT_HEX = {
+  blue: "#0000f2",
+  violet: "#6d28d9",
+  pink: "#b0124f",
+  red: "#c40d0d",
+  orange: "#a33f00",
+  yellow: "#f2f200",
+  green: "#00f279",
+  cyan: "#00f2f2"
+};
+var HEX_COLOR_RE = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
+function normalizeHexColor(value) {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  if (!HEX_COLOR_RE.test(trimmed)) return null;
+  if (trimmed.length === 4) {
+    const [, r, g, b] = trimmed;
+    return `#${r}${r}${g}${g}${b}${b}`.toLowerCase();
+  }
+  return trimmed.toLowerCase();
+}
 function isSpaceThemeName(name) {
   if (!name) return false;
   const normalized = name.replace(/-(light|dark)$/, "");
@@ -1004,6 +1025,10 @@ function extractThemeAccentSuffix(name) {
   const match = /-accent-([0-9a-f]{6})(?:-(?:light|dark))?$/i.exec(name);
   return match ? `#${match[1].toLowerCase()}` : null;
 }
+function resolveEffectiveAccent(accentOverride, paintedThemeName, portalAccent, fallback = DEFAULT_ACCENT_HEX) {
+  const fromPortal = typeof portalAccent === "string" ? PORTAL_ACCENT_HEX[portalAccent.trim().toLowerCase()] ?? null : null;
+  return normalizeHexColor(accentOverride) ?? extractThemeAccentSuffix(paintedThemeName) ?? fromPortal ?? fallback;
+}
 function rgbLuminance(r, g, b) {
   const lin = (c) => {
     const s = c / 255;
@@ -1013,14 +1038,14 @@ function rgbLuminance(r, g, b) {
 }
 function foregroundOnAccent(hex) {
   const [r, g, b] = hexRgb(hex);
-  return rgbLuminance(r, g, b) > 0.34 ? "#040714" : "#f8faff";
-}
-function liftInkForDark(hex) {
-  const [r, g, b] = hexRgb(hex);
-  if (rgbLuminance(r, g, b) >= 0.12) return hex;
-  const lift = (c) => Math.min(255, Math.round(c + (255 - c) * 0.52));
-  const toHex = (n) => n.toString(16).padStart(2, "0");
-  return `#${toHex(lift(r))}${toHex(lift(g))}${toHex(lift(b))}`;
+  const bgL = rgbLuminance(r, g, b);
+  const darkInk = "#040714";
+  const lightInk = "#f8faff";
+  const darkL = rgbLuminance(4, 7, 20);
+  const lightL = rgbLuminance(248, 250, 255);
+  const contrastDark = (bgL + 0.05) / (darkL + 0.05);
+  const contrastLight = (lightL + 0.05) / (bgL + 0.05);
+  return contrastDark >= contrastLight ? darkInk : lightInk;
 }
 function darkenForLight(hex) {
   const [r, g, b] = hexRgb(hex);
@@ -1759,7 +1784,6 @@ var SpaceBackdropManager = class {
     const preset = GLASS_PRESETS[state.prefs.glass] ?? GLASS_PRESETS.balanced;
     const accent = state.effectiveAccent;
     const fg = foregroundOnAccent(accent);
-    const darkInk = liftInkForDark(accent);
     const lightAccent = darkenForLight(accent);
     document.documentElement.setAttribute(GLASS_ATTR, state.prefs.glass);
     this.dynamicStyleEl.textContent = `:root[${ROOT_ATTR}] {
@@ -1771,21 +1795,11 @@ var SpaceBackdropManager = class {
   --sp-card-keep: ${preset.cardKeep};
 }
 :root.dark[${ROOT_ATTR}][data-shell='portal'] {
-  --portal-raw-accent: ${accent};
-  --portal-raw-accent-on: ${fg};
-  --portal-raw-accent-ink-dark: ${darkInk};
-  --portal-surface-brand: ${accent};
-  --portal-text-on-brand: ${fg};
-  --portal-composer-cta-fill: ${accent};
-  --portal-composer-cta-ink: ${fg};
+  --portal-composer-cta-fill: var(--portal-raw-accent, ${accent});
+  --portal-composer-cta-ink: var(--portal-raw-accent-on, ${fg});
 }
 :root:not(.dark)[${ROOT_ATTR}][data-shell='portal'] {
-  --portal-raw-accent: ${lightAccent};
-  --portal-raw-accent-on: #ffffff;
-  --portal-raw-accent-ink-light: ${lightAccent};
-  --portal-surface-brand: ${lightAccent};
-  --portal-text-on-brand: #ffffff;
-  --portal-composer-cta-fill: ${lightAccent};
+  --portal-composer-cta-fill: var(--portal-raw-accent-ink-light, ${lightAccent});
   --portal-composer-cta-ink: #ffffff;
 }`;
   }
@@ -1852,19 +1866,6 @@ function moonAmbience(ms) {
 }
 
 // src/prefs.ts
-var NOUS_BLUE_HEX = "#0000f2";
-var QUICKSILVER_HEX = "#dce6f7";
-var SPACE_ACCENTS = [
-  ["Nous Blue", NOUS_BLUE_HEX],
-  ["Sky", "#8fd3ff"],
-  ["Violet", "#b9a6ff"],
-  ["Amber", "#ffd29a"],
-  ["Golden Yellow", "#ffd447"],
-  ["Mint", "#9effd8"],
-  ["Neon Green", "#39ff14"],
-  ["Scarlet Red", "#d61118"],
-  ["Quicksilver", QUICKSILVER_HEX]
-];
 var GLASS_LEVELS = [
   ["clear", "Clear"],
   ["balanced", "Balanced"],
@@ -1876,7 +1877,6 @@ var FIELD_RANGE = {
   ambience: [0, 1]
 };
 var DEFAULT_PREFS = {
-  accent: SPACE_ACCENTS[0][1],
   stars: 1,
   drift: 1,
   ambience: 0.5,
@@ -1888,17 +1888,13 @@ var DEFAULT_PREFS = {
 };
 var STORAGE_KEY = "prefs.v1";
 var clamp = (value, [min, max], fallback) => typeof value === "number" && Number.isFinite(value) ? Math.min(max, Math.max(min, Math.round(value * 100) / 100)) : fallback;
-var isHexColor = (value) => typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value);
 var isGlassDepth = (value) => value === "clear" || value === "balanced" || value === "deep";
 function sanitizePrefs(raw) {
   if (!raw || typeof raw !== "object") {
     return { ...DEFAULT_PREFS };
   }
   const v = raw;
-  const rawAccent = isHexColor(v.accent) ? v.accent.toLowerCase() : DEFAULT_PREFS.accent;
-  const accent = rawAccent === "#4a84fe" ? NOUS_BLUE_HEX : rawAccent;
   return {
-    accent,
     stars: clamp(v.stars, FIELD_RANGE.stars, DEFAULT_PREFS.stars),
     drift: clamp(v.drift, FIELD_RANGE.drift, DEFAULT_PREFS.drift),
     ambience: clamp(v.ambience, FIELD_RANGE.ambience, DEFAULT_PREFS.ambience),
@@ -1961,8 +1957,6 @@ import {
   Button,
   haptic,
   host,
-  requestTheme,
-  setAccentOverride,
   Switch,
   useTheme,
   useValue
@@ -1983,11 +1977,10 @@ function useLiveMoon() {
 }
 function useActiveSpaceState() {
   const { theme, themeName, resolvedMode, setTheme, setMode } = useTheme();
-  const prefs = useSpacePrefs();
   const accentOverride = $accentOverride ? useValue($accentOverride) : null;
   const active = isSpaceThemeName(theme?.name) || isSpaceThemeName(themeName);
-  const suffixAccent = extractThemeAccentSuffix(themeName) || extractThemeAccentSuffix(theme?.name);
-  const effectiveAccent = accentOverride || suffixAccent || prefs.accent;
+  const portalAccent = typeof document !== "undefined" ? document.documentElement.dataset.portalAccent : null;
+  const effectiveAccent = resolveEffectiveAccent(accentOverride, themeName || theme?.name, portalAccent);
   return {
     active,
     effectiveAccent,
@@ -1995,18 +1988,6 @@ function useActiveSpaceState() {
     setTheme,
     setMode
   };
-}
-function selectSpaceAccent(hex) {
-  haptic?.("tap");
-  updatePrefs({ accent: hex });
-  if (typeof setAccentOverride === "function") {
-    setAccentOverride(null);
-  }
-  window.setTimeout(() => {
-    if (isSpaceThemeName(document.documentElement.dataset.hermesTheme)) {
-      requestTheme(THEME_NAME);
-    }
-  }, 24);
 }
 function RangeRow({
   label,
@@ -2072,48 +2053,6 @@ function SpaceControls({ showExtended }) {
   const moon = useLiveMoon();
   const ambience = resolveAmbience(prefs);
   return /* @__PURE__ */ jsxs("div", { "data-space-ui": "", style: { display: "flex", flexDirection: "column", gap: 14 }, children: [
-    /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }, children: [
-      /* @__PURE__ */ jsx("span", { style: { fontSize: "0.8125rem", color: "var(--ui-text-secondary)", flexShrink: 0 }, children: "Accent" }),
-      /* @__PURE__ */ jsx(
-        "div",
-        {
-          "aria-label": "Space accent",
-          role: "radiogroup",
-          style: { display: "flex", alignItems: "center", justifyContent: "flex-end", flexWrap: "wrap", gap: 7 },
-          children: SPACE_ACCENTS.map(([name, hex]) => {
-            const selected = prefs.accent.toLowerCase() === hex.toLowerCase();
-            const isQuicksilver = hex.toLowerCase() === QUICKSILVER_HEX;
-            const fill = isQuicksilver ? "radial-gradient(circle at 32% 28%, #ffffff 0%, #dce6f7 56%, #9cb2d8 100%)" : hex;
-            const shadow = selected ? isQuicksilver ? "0 0 15px rgba(232, 240, 255, 0.92)" : `0 0 12px ${hex}` : isQuicksilver ? "0 0 9px rgba(220, 230, 247, 0.48)" : "none";
-            return /* @__PURE__ */ jsx(
-              "button",
-              {
-                "aria-checked": selected,
-                "aria-label": name,
-                onClick: () => selectSpaceAccent(hex),
-                role: "radio",
-                style: {
-                  width: 24,
-                  height: 24,
-                  flexShrink: 0,
-                  borderRadius: "999px",
-                  background: fill,
-                  border: selected ? "2px solid var(--ui-text-primary)" : "1px solid var(--ui-stroke-secondary)",
-                  boxShadow: shadow,
-                  cursor: "pointer",
-                  padding: 0,
-                  transition: "transform 140ms ease, box-shadow 140ms ease",
-                  transform: selected ? "scale(1.08)" : "scale(1)"
-                },
-                title: `${name} (${hex})`,
-                type: "button"
-              },
-              hex
-            );
-          })
-        }
-      )
-    ] }),
     /* @__PURE__ */ jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 10 }, children: [
       /* @__PURE__ */ jsx(
         RangeRow,
@@ -2273,7 +2212,6 @@ function SpaceControls({ showExtended }) {
             onClick: () => {
               haptic?.("tap");
               resetPrefs();
-              if (typeof setAccentOverride === "function") setAccentOverride(null);
             },
             size: "sm",
             variant: "ghost",
@@ -2540,9 +2478,11 @@ function startBackdropSync(ctx) {
       return;
     }
     const prefs = getPrefs();
-    const override = $accentOverride2?.get?.() ?? null;
-    const suffix = extractThemeAccentSuffix(painted);
-    const effectiveAccent = override || suffix || prefs.accent;
+    const effectiveAccent = resolveEffectiveAccent(
+      $accentOverride2?.get?.() ?? null,
+      painted,
+      root.dataset.portalAccent
+    );
     const compact = Boolean(host2?.state?.viewport?.get?.()?.narrow);
     spaceBackdrop.show({
       prefs,
@@ -2569,7 +2509,7 @@ function startBackdropSync(ctx) {
   const observer = new MutationObserver(scheduleSync);
   observer.observe(root, {
     attributes: true,
-    attributeFilter: ["data-hermes-theme", "data-shell", "class"]
+    attributeFilter: ["data-hermes-theme", "data-portal-accent", "data-shell", "class"]
   });
   cleanups.push(() => observer.disconnect());
   cleanups.push(
@@ -2616,7 +2556,7 @@ function startBackdropSync(ctx) {
   cleanups.push(ctx.setInterval(scheduleSync, 6e5));
   if ((root.dataset.hermesTheme ?? "").startsWith("mercury-space")) {
     ctx.setTimeout(() => {
-      requestTheme2(THEME_NAME);
+      requestTheme(THEME_NAME);
     }, 32);
   }
   syncBackdrop();
@@ -2638,7 +2578,7 @@ function buildPaletteCommands() {
       label: "Mercury: Apply theme",
       keywords: ["mercury", "space", "starfield", "theme", "stars"],
       run: () => {
-        requestTheme2(THEME_NAME);
+        requestTheme(THEME_NAME);
       }
     },
     {
@@ -2647,7 +2587,7 @@ function buildPaletteCommands() {
       keywords: ["mercury", "space", "warp", "dive", "stars", "hyperdrive"],
       run: () => {
         if (typeof document !== "undefined" && !isSpaceThemeName(document.documentElement.dataset.hermesTheme)) {
-          requestTheme2(THEME_NAME);
+          requestTheme(THEME_NAME);
         }
         spaceBackdrop.dive();
       }
@@ -2658,7 +2598,7 @@ function buildPaletteCommands() {
       keywords: ["mercury", "space", "aperture", "intro", "shutter", "new chat"],
       run: () => {
         if (typeof document !== "undefined" && !isSpaceThemeName(document.documentElement.dataset.hermesTheme)) {
-          requestTheme2(THEME_NAME);
+          requestTheme(THEME_NAME);
         }
         spaceBackdrop.playIntro(true);
       }
@@ -2669,46 +2609,6 @@ function buildPaletteCommands() {
       keywords: ["mercury", "space", "zoom", "reset", "starfield"],
       run: () => {
         spaceBackdrop.resetZoom();
-      }
-    },
-    {
-      id: "mercury.cycle-accent",
-      label: "Mercury: Cycle accent",
-      keywords: [
-        "mercury",
-        "space",
-        "accent",
-        "color",
-        "sky",
-        "nous",
-        "blue",
-        "violet",
-        "amber",
-        "golden",
-        "yellow",
-        "mint",
-        "neon",
-        "green",
-        "scarlet",
-        "red",
-        "quicksilver",
-        "silver"
-      ],
-      run: () => {
-        const current = getPrefs().accent.toLowerCase();
-        const idx = SPACE_ACCENTS.findIndex(([, hex]) => hex.toLowerCase() === current);
-        const [name, nextHex] = SPACE_ACCENTS[(idx + 1) % SPACE_ACCENTS.length];
-        updatePrefs({ accent: nextHex });
-        if (typeof setAccentOverride2 === "function") setAccentOverride2(null);
-        if (typeof document !== "undefined" && isSpaceThemeName(document.documentElement.dataset.hermesTheme)) {
-          requestTheme2(THEME_NAME);
-        }
-        host2?.notify?.({
-          kind: "info",
-          title: PLUGIN_LABEL,
-          message: `Accent: ${name}`,
-          durationMs: 2200
-        });
       }
     },
     {
@@ -2756,27 +2656,10 @@ var plugin = {
     bindPrefsStorage(ctx.storage);
     spaceBackdrop.attach(ctx);
     ctx.onDispose(() => spaceBackdrop.hide());
-    let registeredAccent = "";
-    let disposeTheme = null;
-    const syncThemeRegistration = () => {
-      const accent = getPrefs().accent;
-      if (disposeTheme && accent === registeredAccent) return;
-      if (disposeTheme) disposeTheme();
-      registeredAccent = accent;
-      disposeTheme = ctx.register({
-        id: THEME_NAME,
-        area: THEMES_AREA,
-        data: buildSpaceTheme(accent)
-      });
-    };
-    syncThemeRegistration();
-    const unsubPrefs = subscribePrefs(syncThemeRegistration);
-    ctx.onDispose(() => {
-      unsubPrefs();
-      if (disposeTheme) {
-        disposeTheme();
-        disposeTheme = null;
-      }
+    ctx.register({
+      id: THEME_NAME,
+      area: THEMES_AREA,
+      data: buildSpaceTheme(DEFAULT_ACCENT_HEX)
     });
     ctx.onDispose(startBackdropSync(ctx));
     if (APPEARANCE_AREAS && APPEARANCE_AREAS.extra) {

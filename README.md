@@ -23,9 +23,8 @@
 - **Real-Time Lunar Ambience**
   - Sky brightness, nebula density, and airglow follow tonight's astronomical **Moon illumination** (`0%` pitch-black New Moon → `100%` luminous indigo Full Moon), recalculated locally with zero network requests.
   - Toggle **Manual ambience** anytime to dial in your exact sky glow (`0% – 100%`).
-- **Nine Cosmic Accents & Smoked Glass**
-  - Defaults to **Nous Blue** (`#0000f2`) on first start, with live switching between **Nous Blue** (`#0000f2`), **Sky** (`#8fd3ff`), **Violet** (`#b9a6ff`), **Amber** (`#ffd29a`), **Golden Yellow** (`#ffd447`), **Mint** (`#9effd8`), **Neon Green** (`#39ff14`), **Scarlet Red** (`#d61118`), and moonlight **Quicksilver** (`#dce6f7`), or Hermes Desktop's built-in Accent Picker.
-  - Also tints the command-bar **Send / Voice CTA** button to match your chosen accent with automatic contrast ink.
+- **Native Hermes Accent Integration & Smoked Glass**
+  - Defaults to **Nous Blue** (`#0000f2`) and automatically follows whatever accent you select in **Settings → Appearance** — dynamically tinting the 3D starfield nebulae, airglow, ripples, constellations, Aperture intro beam, sidebar seam, glass user bubbles, statusbar moon pill, and command-bar **Send / Voice CTA** with automatic contrast ink.
   - Three smoked-glass readability presets (**Clear**, **Balanced**, **Deep**) plus an automatic high-contrast observatory frost veil if Hermes is switched to Light mode.
 - **Pure Mercury Space Typography & Smoked-Glass Geometry**
   - **Top-left celestial wordmark (`CHATS`):** `12px` uppercase **Sora** with `0.34em` wide tracking (replacing Portal's `32px` condensed `Oswald`).
@@ -84,14 +83,13 @@ hermes config set display.skin mercury
 
 ## Controls & Command Palette
 
-- **Settings → Appearance**: Compact **Mercury** card (shows live lunar phase & illumination; expands when active to reveal Accent swatches, Stars, Drift, Ambience, and Glass depth).
+- **Settings → Appearance**: Compact **Mercury** card (shows live lunar phase & illumination; expands when active to reveal Stars, Drift, Ambience, and Glass depth; accent color is controlled directly by Hermes Desktop's top Appearance accent picker).
 - **Settings → Plugins → Mercury**: Full control panel including **Dive on message send**, **Aperture on new chat**, **Dive**, **Reset zoom**, **Replay intro**, and **Reset defaults**.
 - **Command Palette (`⌘K` / `Ctrl+K`)**:
   - `Mercury: Apply theme`
   - `Mercury: Trigger warp dive`
   - `Mercury: Play Aperture intro`
   - `Mercury: Reset starfield zoom`
-  - `Mercury: Cycle accent`
   - `Mercury: Cycle glass depth (Clear, Balanced, Deep)`
   - `Mercury: Toggle moon ambience override`
 
@@ -103,7 +101,7 @@ hermes config set display.skin mercury
 - **DOM & Styles**: registers exclusively through `@hermes/plugin-sdk` (`THEMES_AREA`, `APPEARANCE_AREAS.extra`, `STATUSBAR_AREAS.right`, `PALETTE_AREA`, `ctx.registerSettingsPage`, `createBudgetedLoop`, `ctx.storage`). While `mercury` is the active theme, it mounts one fixed background layer (`#mercury-backdrop`, containing a 2D `<canvas>` and readability veil), two `<style>` elements clearing Desktop's stage/canvas fills via `--portal-*` / `--ui-*` tokens, and an optional 1.65s `#mercury-intro` shutter overlay on new-chat creation. Switching to any other theme or disabling the plugin removes all injected elements and attributes immediately.
 - **Fonts**: `Sora` (weights 200–500, SIL OFL 1.1) loads from Google Fonts through Hermes Desktop's standard `DesktopTheme.typography.fontUrl`; offline, typography falls back cleanly to Hermes Desktop's bundled `Mona Sans`.
 - **Input & Motion**: listens to pointer, wheel, and double-click events on `window` while active to drive sky orbit, deep-field zoom, and click ripples on non-interactive open surfaces (coordinates stay in memory only and are never recorded). Animations pause automatically when the window is hidden/minimized and render a single still frame under `prefers-reduced-motion: reduce`.
-- **Storage**: user preferences (accent, star density, drift, lunar ambience override, glass depth, dive/intro toggles) are stored locally in plugin-scoped `ctx.storage` (`hermes.plugin.mercury.*`).
+- **Storage**: user preferences (star density, drift, lunar ambience override, glass depth, dive/intro/statusbar toggles) are stored locally in plugin-scoped `ctx.storage` (`hermes.plugin.mercury.*`).
 
 ## License
 
