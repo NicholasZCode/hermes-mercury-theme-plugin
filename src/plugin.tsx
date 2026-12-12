@@ -7,6 +7,7 @@ import {
   type PaletteContribution,
   type PluginContext,
   requestTheme,
+  setAccentOverride,
   STATUSBAR_AREAS,
   THEMES_AREA
 } from '@hermes/plugin-sdk'
@@ -16,17 +17,17 @@ import {
   GLASS_LEVELS,
   getPrefs,
   resolveAmbience,
+  SPACE_ACCENTS,
   subscribePrefs,
   updatePrefs
 } from './prefs'
 import { moonAmbience } from './sky'
 import {
   buildSpaceTheme,
-  DEFAULT_ACCENT_HEX,
+  extractThemeAccentSuffix,
   isSpaceThemeName,
   PLUGIN_ID,
   PLUGIN_LABEL,
-  resolveEffectiveAccent,
   THEME_NAME
 } from './theme'
 import { SpaceAppearanceCard, SpaceSettingsPage, SpaceStatusbarPill } from './ui'
@@ -130,11 +131,9 @@ function startBackdropSync(ctx: PluginContext): () => void {
     }
 
     const prefs = getPrefs()
-    const effectiveAccent = resolveEffectiveAccent(
-      $accentOverride?.get?.() ?? null,
-      painted,
-      root.dataset.portalAccent
-    )
+    const override = $accentOverride?.get?.() ?? null
+    const suffix = extractThemeAccentSuffix(painted)
+    const effectiveAccent = override || suffix || prefs.accent
     const compact = Boolean(host?.state?.viewport?.get?.()?.narrow)
 
     spaceBackdrop.show({
@@ -281,6 +280,57 @@ function buildPaletteCommands(): Array<{ id: string; area: string; data: Palette
       }
     },
     {
+      id: 'mercury.cycle-accent',
+      label: 'Mercury: Cycle accent',
+      keywords: [
+        'mercury',
+        'space',
+        'accent',
+        'color',
+        'nous',
+        'blue',
+        'cobalt',
+        'sky',
+        'cyan',
+        'mint',
+        'neon',
+        'green',
+        'lime',
+        'yellow',
+        'solar',
+        'gold',
+        'amber',
+        'orange',
+        'coral',
+        'crimson',
+        'scarlet',
+        'red',
+        'rose',
+        'magenta',
+        'violet',
+        'ultraviolet',
+        'purple',
+        'quicksilver',
+        'silver'
+      ],
+      run: () => {
+        const current = getPrefs().accent.toLowerCase()
+        const idx = SPACE_ACCENTS.findIndex(([, hex]) => hex.toLowerCase() === current)
+        const [name, nextHex] = SPACE_ACCENTS[(idx + 1) % SPACE_ACCENTS.length]!
+        updatePrefs({ accent: nextHex })
+        if (typeof setAccentOverride === 'function') setAccentOverride(null)
+        if (typeof document !== 'undefined' && isSpaceThemeName(document.documentElement.dataset.hermesTheme)) {
+          requestTheme(THEME_NAME)
+        }
+        host?.notify?.({
+          kind: 'info',
+          title: PLUGIN_LABEL,
+          message: `Accent: ${name}`,
+          durationMs: 2200
+        })
+      }
+    },
+    {
       id: 'mercury.cycle-glass',
       label: 'Mercury: Cycle glass depth (Clear, Balanced, Deep)',
       keywords: ['mercury', 'space', 'glass', 'veil', 'blur', 'opacity'],
@@ -332,12 +382,29 @@ const plugin: HermesPlugin = {
     spaceBackdrop.attach(ctx)
     ctx.onDispose(() => spaceBackdrop.hide())
 
-    // Register Mercury once with Nous Blue as its base accent; live accent changes come
-    // from Hermes Desktop's built-in Appearance accent picker ($accentOverride / -accent-<hex>).
-    ctx.register({
-      id: THEME_NAME,
-      area: THEMES_AREA,
-      data: buildSpaceTheme(DEFAULT_ACCENT_HEX)
+    // Keep THEMES_AREA registered with the user's selected Space accent.
+    let registeredAccent = ''
+    let disposeTheme: (() => void) | null = null
+    const syncThemeRegistration = () => {
+      const accent = getPrefs().accent
+      if (disposeTheme && accent === registeredAccent) return
+      if (disposeTheme) disposeTheme()
+      registeredAccent = accent
+      disposeTheme = ctx.register({
+        id: THEME_NAME,
+        area: THEMES_AREA,
+        data: buildSpaceTheme(accent)
+      })
+    }
+
+    syncThemeRegistration()
+    const unsubPrefs = subscribePrefs(syncThemeRegistration)
+    ctx.onDispose(() => {
+      unsubPrefs()
+      if (disposeTheme) {
+        disposeTheme()
+        disposeTheme = null
+      }
     })
 
     ctx.onDispose(startBackdropSync(ctx))
