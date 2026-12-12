@@ -1267,6 +1267,28 @@ var GLASS_ATTR = "data-mercury-glass";
 var INTRO_ATTR = "data-mercury-intro";
 var INTRO_DURATION_MS = 1650;
 var INTRO_COOLDOWN_MS = 520;
+var INTRO_HOST_SELECTOR = "[data-chat-surface]";
+var HIDDEN_PANE_SELECTOR = "[data-pane-hidden]";
+function chooseIntroHost(candidates) {
+  const visible = candidates.filter((c) => !c.hidden);
+  const pick = visible.find((c) => c.containsOrigin) ?? visible.find((c) => c.containsFocus) ?? visible.find((c) => c.primary) ?? visible[0];
+  return pick ? pick.host : null;
+}
+function findIntroHost(origin) {
+  if (typeof document === "undefined") return null;
+  const active = document.activeElement;
+  const candidates = [...document.querySelectorAll(INTRO_HOST_SELECTOR)].map((host3) => {
+    const rect = host3.getBoundingClientRect();
+    return {
+      host: host3,
+      hidden: Boolean(host3.closest(HIDDEN_PANE_SELECTOR)) || rect.width < 1 || rect.height < 1,
+      containsOrigin: Boolean(origin && host3.contains(origin)),
+      containsFocus: Boolean(active && active !== document.body && host3.contains(active)),
+      primary: host3.dataset.sessionAnchor === "workspace"
+    };
+  });
+  return chooseIntroHost(candidates);
+}
 var GLASS_PRESETS = {
   clear: { stageTint: "8%", focusTint: "18%", panelKeep: "42%", cardKeep: "52%" },
   balanced: { stageTint: "18%", focusTint: "32%", panelKeep: "58%", cardKeep: "68%" },
@@ -1519,13 +1541,17 @@ var BACKDROP_CSS = `
     rgba(239, 243, 250, 0.86);
 }
 
-/* Aperture shutter intro: horizontal accent beam split opening onto the waking starfield, then fading in UI. */
+/* Aperture shutter intro, scoped to ONE chat surface: horizontal accent beam split opening onto the
+   waking starfield, then fading in that pane's UI. The host ([data-chat-surface]) is relative + isolate
+   + overflow-hidden, so this absolute overlay clips to the conversation pane and its z-index never
+   escapes it; the sidebar, titlebar, statusbar and other split tiles stay untouched. */
 #${INTRO_ID} {
-  position: fixed;
+  position: absolute;
   inset: 0;
   z-index: 9999;
   pointer-events: none;
   overflow: hidden;
+  contain: strict;
 }
 
 #${INTRO_ID} > i {
@@ -1596,13 +1622,20 @@ var BACKDROP_CSS = `
   animation: mercury-sp-intro-line 0.78s cubic-bezier(0.6, 0, 0.2, 1) 0.04s both;
 }
 
-/* Beat 2: The 3D starfield wakes and decompresses behind the parting shutters. */
-:root[${ROOT_ATTR}][${INTRO_ATTR}] #${LAYER_ID} > canvas.mercury-space-canvas[data-ready] {
-  animation: mercury-sp-intro-field 1.05s cubic-bezier(0.2, 0.8, 0.2, 1) 0.36s both;
+/* Beat 2: A local field-wake bloom decompresses behind the parting shutters (inside this pane only;
+   the shared starfield canvas is no longer stretched, so the sidebar's glass stays still). */
+#${INTRO_ID} > .sp-intro-bloom {
+  inset: 0;
+  background: radial-gradient(
+    ellipse 70% 40% at 50% 50%,
+    color-mix(in srgb, var(--sp-accent, #0000f2) 38%, transparent),
+    transparent 70%
+  );
+  animation: mercury-sp-intro-bloom 1.05s cubic-bezier(0.2, 0.8, 0.2, 1) 0.36s both;
 }
 
-/* Beat 3: The UI materializes smoothly right after the shutters reveal open space (stays interactive the whole time). */
-:root[${ROOT_ATTR}][${INTRO_ATTR}] #root {
+/* Beat 3: This pane's own UI materializes right after the shutters reveal open space (stays interactive the whole time). */
+:root[${ROOT_ATTR}] [${INTRO_ATTR}] > :not(#${INTRO_ID}) {
   animation: mercury-sp-intro-ui 0.52s ease-out 0.76s both;
 }
 
@@ -1622,9 +1655,9 @@ var BACKDROP_CSS = `
   to { transform: translateY(100%); }
 }
 
-@keyframes mercury-sp-intro-field {
-  from { opacity: 0.22; transform: scaleY(1.24) scaleX(1.07); }
-  to { opacity: 1; transform: scale(1); }
+@keyframes mercury-sp-intro-bloom {
+  from { opacity: 1; transform: scaleY(1.6) scaleX(1.1); }
+  to { opacity: 0; transform: scale(1); }
 }
 
 @keyframes mercury-sp-intro-ui {
@@ -1636,8 +1669,7 @@ var BACKDROP_CSS = `
   #${INTRO_ID} {
     display: none !important;
   }
-  :root[${ROOT_ATTR}][${INTRO_ATTR}] #${LAYER_ID} > canvas.mercury-space-canvas[data-ready],
-  :root[${ROOT_ATTR}][${INTRO_ATTR}] #root {
+  :root[${ROOT_ATTR}] [${INTRO_ATTR}] > :not(#${INTRO_ID}) {
     animation: none !important;
   }
 }
@@ -1649,7 +1681,9 @@ var SpaceBackdropManager = class {
   styleEl = null;
   dynamicStyleEl = null;
   introEl = null;
+  introHost = null;
   clearIntroTimer = null;
+  introFrame = 0;
   lastIntroAt = 0;
   field = null;
   reducedMotionQuery = null;
@@ -1692,25 +1726,43 @@ var SpaceBackdropManager = class {
       this.field.update(options);
     }
   }
-  playIntro(force = true) {
-    if (this.isReducedMotion() || typeof document === "undefined") return;
+  /**
+   * Play Aperture inside the active chat pane only. Host resolution waits two frames so a
+   * New chat tab (Ctrl+T) targets the freshly mounted pane rather than the one being hidden.
+   * `origin` is the element that triggered it (a clicked control), used to pick its own pane.
+   */
+  playIntro(force = true, origin = null) {
+    if (this.isReducedMotion() || typeof document === "undefined" || typeof window === "undefined") return;
     const now = Date.now();
     if (!force && now - this.lastIntroAt < INTRO_COOLDOWN_MS) return;
     this.lastIntroAt = now;
     this.removeIntro();
-    document.documentElement.setAttribute(INTRO_ATTR, "");
+    this.introFrame = window.requestAnimationFrame(() => {
+      this.introFrame = window.requestAnimationFrame(() => {
+        this.introFrame = 0;
+        const host3 = findIntroHost(origin && origin.isConnected ? origin : null);
+        if (host3) this.mountIntro(host3);
+      });
+    });
+  }
+  mountIntro(host3) {
+    this.removeIntro();
+    host3.setAttribute(INTRO_ATTR, "");
     const el = document.createElement("div");
     el.id = INTRO_ID;
     el.setAttribute("aria-hidden", "true");
+    const bloom = document.createElement("i");
+    bloom.className = "sp-intro-bloom";
     const top = document.createElement("i");
     top.className = "sp-intro-top";
     const bottom = document.createElement("i");
     bottom.className = "sp-intro-bottom";
     const line = document.createElement("i");
     line.className = "sp-intro-line";
-    el.append(top, bottom, line);
-    document.body.appendChild(el);
+    el.append(bloom, top, bottom, line);
+    host3.appendChild(el);
     this.introEl = el;
+    this.introHost = host3;
     const cleanup = () => this.removeIntro();
     if (this.ctx) {
       this.clearIntroTimer = this.ctx.setTimeout(cleanup, INTRO_DURATION_MS);
@@ -1720,6 +1772,10 @@ var SpaceBackdropManager = class {
     }
   }
   removeIntro() {
+    if (this.introFrame && typeof window !== "undefined") {
+      window.cancelAnimationFrame(this.introFrame);
+      this.introFrame = 0;
+    }
     if (this.clearIntroTimer) {
       this.clearIntroTimer();
       this.clearIntroTimer = null;
@@ -1728,8 +1784,9 @@ var SpaceBackdropManager = class {
       this.introEl.remove();
       this.introEl = null;
     }
-    if (typeof document !== "undefined") {
-      document.documentElement.removeAttribute(INTRO_ATTR);
+    if (this.introHost) {
+      this.introHost.removeAttribute(INTRO_ATTR);
+      this.introHost = null;
     }
   }
   dive() {
@@ -2537,7 +2594,7 @@ function startBackdropSync(ctx) {
     };
     const onWindowClick = (event) => {
       if (isActive() && getPrefs().introOnActivate && isExplicitNewChatTarget(event.target)) {
-        spaceBackdrop.playIntro(false);
+        spaceBackdrop.playIntro(false, event.target instanceof Element ? event.target : null);
       }
     };
     const onWindowKeyDown = (event) => {
@@ -2691,6 +2748,7 @@ var plugin = {
 };
 var plugin_default = plugin;
 export {
+  chooseIntroHost,
   plugin_default as default,
   isExplicitNewChatTarget,
   shouldPlayApertureOnSessionTransition

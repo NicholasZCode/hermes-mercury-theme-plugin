@@ -31,6 +31,8 @@ import {
 } from './theme'
 import { SpaceAppearanceCard, SpaceSettingsPage, SpaceStatusbarPill } from './ui'
 
+export { chooseIntroHost } from './backdrop'
+
 const NON_CHAT_PATH_RE =
   /^\/(settings|command-center|session-import|connections|capabilities|messaging|webhooks|artifacts|cron|inbox|profiles|agents|starmap|design-system)(\/|$)/
 
@@ -198,7 +200,7 @@ function startBackdropSync(ctx: PluginContext): () => void {
     }
     const onWindowClick = (event: Event) => {
       if (isActive() && getPrefs().introOnActivate && isExplicitNewChatTarget(event.target)) {
-        spaceBackdrop.playIntro(false)
+        spaceBackdrop.playIntro(false, event.target instanceof Element ? event.target : null)
       }
     }
     const onWindowKeyDown = (event: Event) => {
