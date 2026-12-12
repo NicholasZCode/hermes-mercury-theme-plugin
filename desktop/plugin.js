@@ -1445,6 +1445,61 @@ var BACKDROP_CSS = `
   opacity: 0.95;
 }
 
+/* Right-hand tool panel (Overview, Files/Explorer, Review, Browser...) mirrors the chat sidebar:
+   the same smoked-glass panel fill and the same glowing seam, on its leading (stage-facing) edge.
+   The zone docked at the window's end is matched by Desktop's own zone-frame attribute, minus the
+   chat stage (workspace / composer owner), the sessions sidebar (painted by .portal-sidebar), and
+   kept-alive pane hosts that float over their zone (they would double the tint). */
+:root.dark[${ROOT_ATTR}][data-shell='portal']
+  [data-tree-group][data-window-end]:not(
+    [data-window-start],
+    [data-pane-host],
+    [data-composer-owner],
+    [data-zone-pane='workspace'],
+    [data-zone-pane='sessions']
+  ) {
+  background: var(--portal-sidebar-panel-background);
+}
+:root.dark[${ROOT_ATTR}][data-shell='portal']
+  [data-tree-group][data-window-end]:not(
+    [data-window-start],
+    [data-pane-host],
+    [data-composer-owner],
+    [data-zone-pane='workspace'],
+    [data-zone-pane='sessions']
+  )::after {
+  content: '';
+  position: absolute;
+  z-index: 21;
+  top: 0;
+  bottom: 0;
+  /* Desktop's sash draws its hairline on the zone's first pixel; sit just inside it, as the left
+     sidebar's seam sits just inside that one. */
+  left: 1px;
+  width: 1px;
+  opacity: 0.28;
+  pointer-events: none;
+  transition: opacity 240ms ease;
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    color-mix(in srgb, var(--sp-accent, #0000f2) 78%, transparent) 20%,
+    rgba(185, 166, 255, 0.72) 80%,
+    transparent
+  );
+  box-shadow: 0 0 12px 1px color-mix(in srgb, var(--sp-accent, #0000f2) 40%, transparent);
+}
+:root.dark[${ROOT_ATTR}][data-shell='portal']
+  [data-tree-group][data-window-end]:not(
+    [data-window-start],
+    [data-pane-host],
+    [data-composer-owner],
+    [data-zone-pane='workspace'],
+    [data-zone-pane='sessions']
+  ):hover::after {
+  opacity: 0.95;
+}
+
 /* Replace Portal's red-yellow bottom spectrum strip on the command bar with Mercury's cosmic accent-to-violet glow. */
 :root.dark[${ROOT_ATTR}][data-shell='portal'] .portal-composer-edge {
   height: 1px;
