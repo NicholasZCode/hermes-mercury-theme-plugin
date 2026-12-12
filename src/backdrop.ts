@@ -14,6 +14,54 @@ const INTRO_ATTR = 'data-mercury-intro'
 const INTRO_DURATION_MS = 1650
 const INTRO_COOLDOWN_MS = 520
 
+/** Hermes Desktop's chat pane root (one per pane; relative + isolate + overflow-hidden). */
+export const INTRO_HOST_SELECTOR = '[data-chat-surface]'
+/** Marks a mounted-but-inactive keep-alive tab (visibility: hidden, same rect as the visible tab). */
+const HIDDEN_PANE_SELECTOR = '[data-pane-hidden]'
+
+export interface IntroHostCandidate<T> {
+  host: T
+  /** Inside an inactive keep-alive tab or laid out with no area. */
+  hidden: boolean
+  /** Contains the element that triggered the intro (e.g. a clicked New chat tab button). */
+  containsOrigin: boolean
+  /** Contains document.activeElement (the composer focuses after a new chat opens). */
+  containsFocus: boolean
+  /** The workspace's primary surface (data-session-anchor="workspace"), not a split tile. */
+  primary: boolean
+}
+
+/**
+ * Pick the single chat surface that should host the Aperture intro.
+ * Visible surfaces only; then the one the trigger came from, the focused one, the primary
+ * workspace surface, and finally the first visible one. Null when no chat pane is on screen.
+ */
+export function chooseIntroHost<T>(candidates: ReadonlyArray<IntroHostCandidate<T>>): T | null {
+  const visible = candidates.filter(c => !c.hidden)
+  const pick =
+    visible.find(c => c.containsOrigin) ??
+    visible.find(c => c.containsFocus) ??
+    visible.find(c => c.primary) ??
+    visible[0]
+  return pick ? pick.host : null
+}
+
+function findIntroHost(origin: Element | null): HTMLElement | null {
+  if (typeof document === 'undefined') return null
+  const active = document.activeElement
+  const candidates = [...document.querySelectorAll<HTMLElement>(INTRO_HOST_SELECTOR)].map(host => {
+    const rect = host.getBoundingClientRect()
+    return {
+      host,
+      hidden: Boolean(host.closest(HIDDEN_PANE_SELECTOR)) || rect.width < 1 || rect.height < 1,
+      containsOrigin: Boolean(origin && host.contains(origin)),
+      containsFocus: Boolean(active && active !== document.body && host.contains(active)),
+      primary: host.dataset.sessionAnchor === 'workspace'
+    }
+  })
+  return chooseIntroHost(candidates)
+}
+
 /**
  * Veil opacity and panel translucency presets for the three Glass depth modes:
  * - clear: minimal stage veil (14%), crisp open starfield everywhere
@@ -273,13 +321,17 @@ const BACKDROP_CSS = `
     rgba(239, 243, 250, 0.86);
 }
 
-/* Aperture shutter intro: horizontal accent beam split opening onto the waking starfield, then fading in UI. */
+/* Aperture shutter intro, scoped to ONE chat surface: horizontal accent beam split opening onto the
+   waking starfield, then fading in that pane's UI. The host ([data-chat-surface]) is relative + isolate
+   + overflow-hidden, so this absolute overlay clips to the conversation pane and its z-index never
+   escapes it; the sidebar, titlebar, statusbar and other split tiles stay untouched. */
 #${INTRO_ID} {
-  position: fixed;
+  position: absolute;
   inset: 0;
   z-index: 9999;
   pointer-events: none;
   overflow: hidden;
+  contain: strict;
 }
 
 #${INTRO_ID} > i {
@@ -350,13 +402,20 @@ const BACKDROP_CSS = `
   animation: mercury-sp-intro-line 0.78s cubic-bezier(0.6, 0, 0.2, 1) 0.04s both;
 }
 
-/* Beat 2: The 3D starfield wakes and decompresses behind the parting shutters. */
-:root[${ROOT_ATTR}][${INTRO_ATTR}] #${LAYER_ID} > canvas.mercury-space-canvas[data-ready] {
-  animation: mercury-sp-intro-field 1.05s cubic-bezier(0.2, 0.8, 0.2, 1) 0.36s both;
+/* Beat 2: A local field-wake bloom decompresses behind the parting shutters (inside this pane only;
+   the shared starfield canvas is no longer stretched, so the sidebar's glass stays still). */
+#${INTRO_ID} > .sp-intro-bloom {
+  inset: 0;
+  background: radial-gradient(
+    ellipse 70% 40% at 50% 50%,
+    color-mix(in srgb, var(--sp-accent, #0000f2) 38%, transparent),
+    transparent 70%
+  );
+  animation: mercury-sp-intro-bloom 1.05s cubic-bezier(0.2, 0.8, 0.2, 1) 0.36s both;
 }
 
-/* Beat 3: The UI materializes smoothly right after the shutters reveal open space (stays interactive the whole time). */
-:root[${ROOT_ATTR}][${INTRO_ATTR}] #root {
+/* Beat 3: This pane's own UI materializes right after the shutters reveal open space (stays interactive the whole time). */
+:root[${ROOT_ATTR}] [${INTRO_ATTR}] > :not(#${INTRO_ID}) {
   animation: mercury-sp-intro-ui 0.52s ease-out 0.76s both;
 }
 
@@ -376,9 +435,9 @@ const BACKDROP_CSS = `
   to { transform: translateY(100%); }
 }
 
-@keyframes mercury-sp-intro-field {
-  from { opacity: 0.22; transform: scaleY(1.24) scaleX(1.07); }
-  to { opacity: 1; transform: scale(1); }
+@keyframes mercury-sp-intro-bloom {
+  from { opacity: 1; transform: scaleY(1.6) scaleX(1.1); }
+  to { opacity: 0; transform: scale(1); }
 }
 
 @keyframes mercury-sp-intro-ui {
@@ -390,8 +449,7 @@ const BACKDROP_CSS = `
   #${INTRO_ID} {
     display: none !important;
   }
-  :root[${ROOT_ATTR}][${INTRO_ATTR}] #${LAYER_ID} > canvas.mercury-space-canvas[data-ready],
-  :root[${ROOT_ATTR}][${INTRO_ATTR}] #root {
+  :root[${ROOT_ATTR}] [${INTRO_ATTR}] > :not(#${INTRO_ID}) {
     animation: none !important;
   }
 }
@@ -411,7 +469,9 @@ class SpaceBackdropManager {
   private styleEl: HTMLStyleElement | null = null
   private dynamicStyleEl: HTMLStyleElement | null = null
   private introEl: HTMLDivElement | null = null
+  private introHost: HTMLElement | null = null
   private clearIntroTimer: (() => void) | null = null
+  private introFrame = 0
   private lastIntroAt = 0
   private field: Starfield | null = null
   private reducedMotionQuery: MediaQueryList | null = null
@@ -463,26 +523,45 @@ class SpaceBackdropManager {
     }
   }
 
-  playIntro(force = true): void {
-    if (this.isReducedMotion() || typeof document === 'undefined') return
+  /**
+   * Play Aperture inside the active chat pane only. Host resolution waits two frames so a
+   * New chat tab (Ctrl+T) targets the freshly mounted pane rather than the one being hidden.
+   * `origin` is the element that triggered it (a clicked control), used to pick its own pane.
+   */
+  playIntro(force = true, origin: Element | null = null): void {
+    if (this.isReducedMotion() || typeof document === 'undefined' || typeof window === 'undefined') return
     const now = Date.now()
     if (!force && now - this.lastIntroAt < INTRO_COOLDOWN_MS) return
     this.lastIntroAt = now
 
     this.removeIntro()
-    document.documentElement.setAttribute(INTRO_ATTR, '')
+    this.introFrame = window.requestAnimationFrame(() => {
+      this.introFrame = window.requestAnimationFrame(() => {
+        this.introFrame = 0
+        const host = findIntroHost(origin && origin.isConnected ? origin : null)
+        if (host) this.mountIntro(host)
+      })
+    })
+  }
+
+  private mountIntro(host: HTMLElement): void {
+    this.removeIntro()
+    host.setAttribute(INTRO_ATTR, '')
     const el = document.createElement('div')
     el.id = INTRO_ID
     el.setAttribute('aria-hidden', 'true')
+    const bloom = document.createElement('i')
+    bloom.className = 'sp-intro-bloom'
     const top = document.createElement('i')
     top.className = 'sp-intro-top'
     const bottom = document.createElement('i')
     bottom.className = 'sp-intro-bottom'
     const line = document.createElement('i')
     line.className = 'sp-intro-line'
-    el.append(top, bottom, line)
-    document.body.appendChild(el)
+    el.append(bloom, top, bottom, line)
+    host.appendChild(el)
     this.introEl = el
+    this.introHost = host
 
     const cleanup = () => this.removeIntro()
     if (this.ctx) {
@@ -494,6 +573,10 @@ class SpaceBackdropManager {
   }
 
   private removeIntro(): void {
+    if (this.introFrame && typeof window !== 'undefined') {
+      window.cancelAnimationFrame(this.introFrame)
+      this.introFrame = 0
+    }
     if (this.clearIntroTimer) {
       this.clearIntroTimer()
       this.clearIntroTimer = null
@@ -502,8 +585,9 @@ class SpaceBackdropManager {
       this.introEl.remove()
       this.introEl = null
     }
-    if (typeof document !== 'undefined') {
-      document.documentElement.removeAttribute(INTRO_ATTR)
+    if (this.introHost) {
+      this.introHost.removeAttribute(INTRO_ATTR)
+      this.introHost = null
     }
   }
 

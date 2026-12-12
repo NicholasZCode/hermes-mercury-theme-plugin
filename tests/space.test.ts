@@ -306,6 +306,38 @@ test('built desktop/plugin.js bundle only imports allowed SDK specifiers and reg
   // Switching between two existing chats
   assert.equal(checkAperture({ ...base, prevStoredId: 'local-123', nextStoredId: 'local-456' }), false)
 
+  // Aperture is scoped to ONE chat surface: visible panes only, preferring the trigger's pane,
+  // then the focused pane, then the primary workspace surface. No chat pane -> nothing plays.
+  const pickHost = mod.chooseIntroHost as (
+    c: Array<{ host: string; hidden: boolean; containsOrigin: boolean; containsFocus: boolean; primary: boolean }>
+  ) => string | null
+  const pane = (host: string, over: Partial<{ hidden: boolean; containsOrigin: boolean; containsFocus: boolean; primary: boolean }> = {}) => ({
+    host,
+    hidden: false,
+    containsOrigin: false,
+    containsFocus: false,
+    primary: false,
+    ...over
+  })
+  assert.equal(pickHost([]), null)
+  assert.equal(pickHost([pane('kept-alive', { hidden: true, primary: true })]), null)
+  // An inactive keep-alive tab never wins, even when it is the primary surface.
+  assert.equal(pickHost([pane('old-tab', { hidden: true, primary: true, containsFocus: true }), pane('new-tab')]), 'new-tab')
+  assert.equal(pickHost([pane('tile'), pane('primary', { primary: true })]), 'primary')
+  assert.equal(pickHost([pane('primary', { primary: true }), pane('tile', { containsFocus: true })]), 'tile')
+  assert.equal(
+    pickHost([pane('primary', { primary: true }), pane('focused', { containsFocus: true }), pane('clicked', { containsOrigin: true })]),
+    'clicked'
+  )
+
+  // The shutter clips to its pane instead of covering (and fading) the whole window.
+  const introBlock = code.slice(code.indexOf('#${INTRO_ID} {'), code.indexOf('#${INTRO_ID} > i {'))
+  assert.match(introBlock, /position: absolute;/)
+  assert.doesNotMatch(introBlock, /position: fixed;/)
+  assert.doesNotMatch(code, /\] #root \{\s*animation/)
+  assert.doesNotMatch(code, /mercury-sp-intro-field/)
+  assert.match(code, /\[data-chat-surface\]/)
+
   // Execute every palette command cleanly and verify accent cycle re-registers theme
   for (const cmd of registered.filter(c => c.area === 'palette')) {
     ;(cmd.data as { run: () => void }).run()
