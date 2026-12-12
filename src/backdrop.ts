@@ -1,4 +1,5 @@
 import { createBudgetedLoop, type PluginContext } from '@hermes/plugin-sdk'
+import { nextPrinciple, PRINCIPLE_VAR, principleCssValue } from './greeting'
 import { type GlassDepth, type SpacePrefs } from './prefs'
 import { Starfield } from './starfield'
 import { darkenForLight, foregroundOnAccent, liftInkForDark } from './theme'
@@ -298,6 +299,51 @@ const BACKDROP_CSS = `
   text-shadow: 0 2px 30px rgba(0, 0, 0, 0.85);
 }
 
+/* New chat: a Hermetic principle over the field above the centred command bar (space.css:214-220).
+   Desktop greets only newcomers, so the plugin paints the line on every landing from --sp-principle,
+   hides Desktop's own greeting, and yields to its check-in card (the greeting without data-moment). */
+:root[${ROOT_ATTR}][data-shell='portal'] [data-chat-landing='true'] .discovery-landing-greeting[data-moment] {
+  display: none;
+}
+:root[${ROOT_ATTR}][data-shell='portal'] [data-chat-landing='true'] [data-slot='composer-dock'][data-redesigned-composer]:not([data-popped-out])::before {
+  content: var(--sp-principle, none);
+  order: -1;
+  position: static;
+  inset: auto;
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 600px;
+  height: auto;
+  margin: 0 auto 28px;
+  padding: 0 24px;
+  z-index: auto;
+  background: none;
+  -webkit-mask-image: none;
+  mask-image: none;
+  text-align: center;
+  font-family: var(--portal-font-display);
+  font-size: 28px;
+  font-weight: 200;
+  line-height: 1.35;
+  letter-spacing: 0.015em;
+  text-wrap: balance;
+  pointer-events: none;
+  animation: mercury-sp-greet 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+:root.dark[${ROOT_ATTR}][data-shell='portal'] [data-chat-landing='true'] [data-slot='composer-dock'][data-redesigned-composer]:not([data-popped-out])::before {
+  color: rgba(236, 240, 250, 0.9);
+  text-shadow: 0 2px 30px rgba(0, 0, 0, 0.8);
+}
+:root[${ROOT_ATTR}][data-shell='portal'] [data-chat-landing='true'] [data-slot='composer-dock'][data-redesigned-composer]:not([data-popped-out]):has(> .discovery-landing-greeting:not([data-moment]))::before {
+  content: none;
+}
+
+@keyframes mercury-sp-greet {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+
 /* Mercury's accent-tinted frosted glass user bubbles (space.css:225). */
 :root.dark[${ROOT_ATTR}] .composer-human-message,
 :root.dark[${ROOT_ATTR}][data-shell='portal'] .composer-human-message {
@@ -507,6 +553,9 @@ const BACKDROP_CSS = `
   :root[${ROOT_ATTR}] [${INTRO_ATTR}] > :not(#${INTRO_ID}) {
     animation: none !important;
   }
+  :root[${ROOT_ATTR}] [data-chat-landing='true'] [data-slot='composer-dock'][data-redesigned-composer]:not([data-popped-out])::before {
+    animation: none !important;
+  }
 }
 `
 
@@ -532,6 +581,7 @@ class SpaceBackdropManager {
   private reducedMotionQuery: MediaQueryList | null = null
   private offMotion: (() => void) | null = null
   private latest: BackdropUpdate | null = null
+  private principle: string | null = null
 
   attach(ctx: PluginContext): void {
     this.ctx = ctx
@@ -646,6 +696,17 @@ class SpaceBackdropManager {
     }
   }
 
+  /** Pick a fresh Hermetic principle for the new-chat greeting (a new one per new chat). */
+  rotatePrinciple(): void {
+    this.principle = nextPrinciple(this.principle)
+    this.applyPrinciple()
+  }
+
+  private applyPrinciple(): void {
+    if (typeof document === 'undefined' || !this.principle) return
+    document.documentElement.style.setProperty(PRINCIPLE_VAR, principleCssValue(this.principle))
+  }
+
   dive(): void {
     this.field?.dive()
   }
@@ -705,6 +766,8 @@ class SpaceBackdropManager {
 
     document.documentElement.setAttribute(ROOT_ATTR, '')
     document.documentElement.setAttribute(GLASS_ATTR, state.prefs.glass)
+    if (!this.principle) this.principle = nextPrinciple()
+    this.applyPrinciple()
   }
 
   private applyDynamicTokens(state: BackdropUpdate): void {
@@ -770,6 +833,7 @@ class SpaceBackdropManager {
     if (typeof document !== 'undefined') {
       document.documentElement.removeAttribute(ROOT_ATTR)
       document.documentElement.removeAttribute(GLASS_ATTR)
+      document.documentElement.style.removeProperty(PRINCIPLE_VAR)
       delete document.documentElement.dataset.spaceFieldGrab
     }
     this.latest = null

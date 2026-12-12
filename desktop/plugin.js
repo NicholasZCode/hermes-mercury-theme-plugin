@@ -13,6 +13,25 @@ import {
 // src/backdrop.ts
 import { createBudgetedLoop } from "@hermes/plugin-sdk";
 
+// src/greeting.ts
+var HERMETIC = [
+  "Everything is mind; the Universe is mental.",
+  "As above, so below; as below, so above.",
+  "Nothing rests; everything moves; everything vibrates.",
+  "Everything is dual; everything has poles.",
+  "Everything flows, out and in; everything has its tides.",
+  "Every cause has its effect; every effect has its cause.",
+  "Gender is in everything."
+];
+var PRINCIPLE_VAR = "--sp-principle";
+function nextPrinciple(current, random = Math.random) {
+  const pool = HERMETIC.filter((text) => text !== current);
+  return pool[Math.min(pool.length - 1, Math.floor(random() * pool.length))];
+}
+function principleCssValue(text) {
+  return `"${text.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\n/g, " ")}"`;
+}
+
 // src/starfield.ts
 var lerp = (a, b, t) => a + (b - a) * t;
 function hexRgb(hex) {
@@ -1500,6 +1519,51 @@ var BACKDROP_CSS = `
   text-shadow: 0 2px 30px rgba(0, 0, 0, 0.85);
 }
 
+/* New chat: a Hermetic principle over the field above the centred command bar (space.css:214-220).
+   Desktop greets only newcomers, so the plugin paints the line on every landing from --sp-principle,
+   hides Desktop's own greeting, and yields to its check-in card (the greeting without data-moment). */
+:root[${ROOT_ATTR}][data-shell='portal'] [data-chat-landing='true'] .discovery-landing-greeting[data-moment] {
+  display: none;
+}
+:root[${ROOT_ATTR}][data-shell='portal'] [data-chat-landing='true'] [data-slot='composer-dock'][data-redesigned-composer]:not([data-popped-out])::before {
+  content: var(--sp-principle, none);
+  order: -1;
+  position: static;
+  inset: auto;
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 600px;
+  height: auto;
+  margin: 0 auto 28px;
+  padding: 0 24px;
+  z-index: auto;
+  background: none;
+  -webkit-mask-image: none;
+  mask-image: none;
+  text-align: center;
+  font-family: var(--portal-font-display);
+  font-size: 28px;
+  font-weight: 200;
+  line-height: 1.35;
+  letter-spacing: 0.015em;
+  text-wrap: balance;
+  pointer-events: none;
+  animation: mercury-sp-greet 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+:root.dark[${ROOT_ATTR}][data-shell='portal'] [data-chat-landing='true'] [data-slot='composer-dock'][data-redesigned-composer]:not([data-popped-out])::before {
+  color: rgba(236, 240, 250, 0.9);
+  text-shadow: 0 2px 30px rgba(0, 0, 0, 0.8);
+}
+:root[${ROOT_ATTR}][data-shell='portal'] [data-chat-landing='true'] [data-slot='composer-dock'][data-redesigned-composer]:not([data-popped-out]):has(> .discovery-landing-greeting:not([data-moment]))::before {
+  content: none;
+}
+
+@keyframes mercury-sp-greet {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+
 /* Mercury's accent-tinted frosted glass user bubbles (space.css:225). */
 :root.dark[${ROOT_ATTR}] .composer-human-message,
 :root.dark[${ROOT_ATTR}][data-shell='portal'] .composer-human-message {
@@ -1709,6 +1773,9 @@ var BACKDROP_CSS = `
   :root[${ROOT_ATTR}] [${INTRO_ATTR}] > :not(#${INTRO_ID}) {
     animation: none !important;
   }
+  :root[${ROOT_ATTR}] [data-chat-landing='true'] [data-slot='composer-dock'][data-redesigned-composer]:not([data-popped-out])::before {
+    animation: none !important;
+  }
 }
 `;
 var SpaceBackdropManager = class {
@@ -1726,6 +1793,7 @@ var SpaceBackdropManager = class {
   reducedMotionQuery = null;
   offMotion = null;
   latest = null;
+  principle = null;
   attach(ctx) {
     this.ctx = ctx;
   }
@@ -1826,6 +1894,15 @@ var SpaceBackdropManager = class {
       this.introHost = null;
     }
   }
+  /** Pick a fresh Hermetic principle for the new-chat greeting (a new one per new chat). */
+  rotatePrinciple() {
+    this.principle = nextPrinciple(this.principle);
+    this.applyPrinciple();
+  }
+  applyPrinciple() {
+    if (typeof document === "undefined" || !this.principle) return;
+    document.documentElement.style.setProperty(PRINCIPLE_VAR, principleCssValue(this.principle));
+  }
   dive() {
     this.field?.dive();
   }
@@ -1872,6 +1949,8 @@ var SpaceBackdropManager = class {
     }
     document.documentElement.setAttribute(ROOT_ATTR, "");
     document.documentElement.setAttribute(GLASS_ATTR, state.prefs.glass);
+    if (!this.principle) this.principle = nextPrinciple();
+    this.applyPrinciple();
   }
   applyDynamicTokens(state) {
     if (!this.dynamicStyleEl) return;
@@ -1935,6 +2014,7 @@ var SpaceBackdropManager = class {
     if (typeof document !== "undefined") {
       document.documentElement.removeAttribute(ROOT_ATTR);
       document.documentElement.removeAttribute(GLASS_ATTR);
+      document.documentElement.style.removeProperty(PRINCIPLE_VAR);
       delete document.documentElement.dataset.spaceFieldGrab;
     }
     this.latest = null;
@@ -2663,6 +2743,9 @@ function startBackdropSync(ctx) {
     const nextStoredId = host2?.state?.focusedStoredSessionId?.get?.() ?? null;
     const prevStoredId = lastStoredSessionId;
     lastStoredSessionId = nextStoredId;
+    if (isActive() && prevStoredId !== null && nextStoredId === null) {
+      spaceBackdrop.rotatePrinciple();
+    }
     if (shouldPlayApertureOnSessionTransition({
       active: isActive(),
       introEnabled: getPrefs().introOnActivate,
@@ -2736,22 +2819,26 @@ function startBackdropSync(ctx) {
   }
   if (typeof window !== "undefined") {
     const onExplicitNewSession = () => {
+      if (isActive()) spaceBackdrop.rotatePrinciple();
       if (isActive() && getPrefs().introOnActivate) {
         spaceBackdrop.playIntro(false);
       }
     };
     const onWindowClick = (event) => {
-      if (isActive() && getPrefs().introOnActivate && isExplicitNewChatTarget(event.target)) {
+      if (!isActive() || !isExplicitNewChatTarget(event.target)) return;
+      spaceBackdrop.rotatePrinciple();
+      if (getPrefs().introOnActivate) {
         spaceBackdrop.playIntro(false, event.target instanceof Element ? event.target : null);
       }
     };
     const onWindowKeyDown = (event) => {
       if (!(event instanceof KeyboardEvent)) return;
-      if (!isActive() || !getPrefs().introOnActivate) return;
+      if (!isActive()) return;
       if (event.altKey || event.shiftKey || !(event.ctrlKey || event.metaKey)) return;
       const key = event.key.toLowerCase();
       if (key === "n" && currentHashPathname() !== "/agents" || key === "t") {
-        spaceBackdrop.playIntro(false);
+        spaceBackdrop.rotatePrinciple();
+        if (getPrefs().introOnActivate) spaceBackdrop.playIntro(false);
       }
     };
     cleanups.push(ctx.addEventListener(window, "hermes:new-session-shortcut", onExplicitNewSession));
@@ -2964,8 +3051,11 @@ var plugin = {
 };
 var plugin_default = plugin;
 export {
+  HERMETIC,
   chooseIntroHost,
   plugin_default as default,
   isExplicitNewChatTarget,
+  nextPrinciple,
+  principleCssValue,
   shouldPlayApertureOnSessionTransition
 };

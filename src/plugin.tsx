@@ -33,6 +33,7 @@ import {
 import { SpaceAppearanceCard, SpaceSettingsPage, SpaceStatusbarPill } from './ui'
 
 export { chooseIntroHost } from './backdrop'
+export { HERMETIC, nextPrinciple, principleCssValue } from './greeting'
 
 const NON_CHAT_PATH_RE =
   /^\/(settings|command-center|session-import|connections|capabilities|messaging|webhooks|artifacts|cron|inbox|profiles|agents|starmap|design-system)(\/|$)/
@@ -104,6 +105,11 @@ function startBackdropSync(ctx: PluginContext): () => void {
     const nextStoredId = host?.state?.focusedStoredSessionId?.get?.() ?? null
     const prevStoredId = lastStoredSessionId
     lastStoredSessionId = nextStoredId
+
+    // Every new draft gets a fresh principle above the command bar, intro or not.
+    if (isActive() && prevStoredId !== null && nextStoredId === null) {
+      spaceBackdrop.rotatePrinciple()
+    }
 
     if (
       shouldPlayApertureOnSessionTransition({
@@ -193,22 +199,26 @@ function startBackdropSync(ctx: PluginContext): () => void {
 
   if (typeof window !== 'undefined') {
     const onExplicitNewSession = () => {
+      if (isActive()) spaceBackdrop.rotatePrinciple()
       if (isActive() && getPrefs().introOnActivate) {
         spaceBackdrop.playIntro(false)
       }
     }
     const onWindowClick = (event: Event) => {
-      if (isActive() && getPrefs().introOnActivate && isExplicitNewChatTarget(event.target)) {
+      if (!isActive() || !isExplicitNewChatTarget(event.target)) return
+      spaceBackdrop.rotatePrinciple()
+      if (getPrefs().introOnActivate) {
         spaceBackdrop.playIntro(false, event.target instanceof Element ? event.target : null)
       }
     }
     const onWindowKeyDown = (event: Event) => {
       if (!(event instanceof KeyboardEvent)) return
-      if (!isActive() || !getPrefs().introOnActivate) return
+      if (!isActive()) return
       if (event.altKey || event.shiftKey || !(event.ctrlKey || event.metaKey)) return
       const key = event.key.toLowerCase()
       if ((key === 'n' && currentHashPathname() !== '/agents') || key === 't') {
-        spaceBackdrop.playIntro(false)
+        spaceBackdrop.rotatePrinciple()
+        if (getPrefs().introOnActivate) spaceBackdrop.playIntro(false)
       }
     }
     cleanups.push(ctx.addEventListener(window, 'hermes:new-session-shortcut', onExplicitNewSession))
