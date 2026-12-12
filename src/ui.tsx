@@ -4,6 +4,8 @@ import {
   Button,
   haptic,
   host,
+  requestTheme,
+  setAccentOverride,
   Switch,
   useTheme,
   useValue
@@ -15,14 +17,16 @@ import {
   GLASS_LEVELS,
   getPrefs,
   type GlassDepth,
+  QUICKSILVER_HEX,
   resetPrefs,
   resolveAmbience,
+  SPACE_ACCENTS,
   type SpacePrefs,
   subscribePrefs,
   updatePrefs
 } from './prefs'
 import { type MoonInfo, moonPhase } from './sky'
-import { isSpaceThemeName, resolveEffectiveAccent, THEME_NAME } from './theme'
+import { extractThemeAccentSuffix, isSpaceThemeName, THEME_NAME } from './theme'
 
 export function useSpacePrefs(): SpacePrefs {
   return useSyncExternalStore(subscribePrefs, getPrefs, getPrefs)
@@ -46,11 +50,12 @@ function useActiveSpaceState(): {
   setMode: (mode: 'light' | 'dark' | 'system') => void
 } {
   const { theme, themeName, resolvedMode, setTheme, setMode } = useTheme()
+  const prefs = useSpacePrefs()
   const accentOverride = $accentOverride ? useValue($accentOverride) : null
 
   const active = isSpaceThemeName(theme?.name) || isSpaceThemeName(themeName)
-  const portalAccent = typeof document !== 'undefined' ? document.documentElement.dataset.portalAccent : null
-  const effectiveAccent = resolveEffectiveAccent(accentOverride, themeName || theme?.name, portalAccent)
+  const suffixAccent = extractThemeAccentSuffix(themeName) || extractThemeAccentSuffix(theme?.name)
+  const effectiveAccent = accentOverride || suffixAccent || prefs.accent
 
   return {
     active,
@@ -59,6 +64,19 @@ function useActiveSpaceState(): {
     setTheme,
     setMode
   }
+}
+
+function selectSpaceAccent(hex: string): void {
+  haptic?.('tap')
+  updatePrefs({ accent: hex })
+  if (typeof setAccentOverride === 'function') {
+    setAccentOverride(null)
+  }
+  window.setTimeout(() => {
+    if (isSpaceThemeName(document.documentElement.dataset.hermesTheme)) {
+      requestTheme(THEME_NAME)
+    }
+  }, 24)
 }
 
 function RangeRow({
@@ -130,6 +148,66 @@ function SpaceControls({ showExtended }: { showExtended: boolean }) {
 
   return (
     <div data-space-ui="" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      {/* Accent swatches */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+          <span style={{ fontSize: '0.8125rem', color: 'var(--ui-text-secondary)', flexShrink: 0 }}>Accent</span>
+          <span
+            style={{
+              fontSize: '0.75rem',
+              color: 'var(--ui-text-tertiary)',
+              fontVariantNumeric: 'tabular-nums'
+            }}
+          >
+            {SPACE_ACCENTS.find(([, hex]) => hex.toLowerCase() === prefs.accent.toLowerCase())?.[0] ?? prefs.accent}
+          </span>
+        </div>
+        <div
+          aria-label="Space accent"
+          role="radiogroup"
+          style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}
+        >
+          {SPACE_ACCENTS.map(([name, hex]) => {
+            const selected = prefs.accent.toLowerCase() === hex.toLowerCase()
+            const isQuicksilver = hex.toLowerCase() === QUICKSILVER_HEX
+            const fill = isQuicksilver
+              ? 'radial-gradient(circle at 32% 28%, #ffffff 0%, #dce6f7 56%, #9cb2d8 100%)'
+              : hex
+            const shadow = selected
+              ? isQuicksilver
+                ? '0 0 14px rgba(232, 240, 255, 0.92)'
+                : `0 0 12px ${hex}`
+              : isQuicksilver
+                ? '0 0 8px rgba(220, 230, 247, 0.48)'
+                : 'none'
+            return (
+              <button
+                aria-checked={selected}
+                aria-label={name}
+                key={hex}
+                onClick={() => selectSpaceAccent(hex)}
+                role="radio"
+                style={{
+                  width: 22,
+                  height: 22,
+                  flexShrink: 0,
+                  borderRadius: '999px',
+                  background: fill,
+                  border: selected ? '2px solid var(--ui-text-primary)' : '1px solid var(--ui-stroke-secondary)',
+                  boxShadow: shadow,
+                  cursor: 'pointer',
+                  padding: 0,
+                  transition: 'transform 140ms ease, box-shadow 140ms ease',
+                  transform: selected ? 'scale(1.1)' : 'scale(1)'
+                }}
+                title={`${name} (${hex})`}
+                type="button"
+              />
+            )
+          })}
+        </div>
+      </div>
+
       {/* Field sliders */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         <RangeRow
@@ -276,6 +354,7 @@ function SpaceControls({ showExtended }: { showExtended: boolean }) {
               onClick={() => {
                 haptic?.('tap')
                 resetPrefs()
+                if (typeof setAccentOverride === 'function') setAccentOverride(null)
               }}
               size="sm"
               variant="ghost"
