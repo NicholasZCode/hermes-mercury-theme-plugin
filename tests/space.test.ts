@@ -347,3 +347,27 @@ test('built desktop/plugin.js bundle only imports allowed SDK specifiers and reg
 
   for (const dispose of disposers) dispose()
 })
+
+test('new-chat greeting: a fresh Hermetic principle painted on every landing, not only for newcomers', async () => {
+  const { HERMETIC, nextPrinciple, principleCssValue } = await import('../src/greeting')
+  assert.equal(HERMETIC.length, 7)
+  for (const current of HERMETIC) {
+    for (const r of [0, 0.5, 0.999999]) {
+      const next = nextPrinciple(current, () => r)
+      assert.ok(HERMETIC.includes(next as (typeof HERMETIC)[number]))
+      assert.notEqual(next, current, 'a new chat never repeats the previous principle')
+    }
+  }
+  assert.ok(HERMETIC.includes(nextPrinciple(null, () => 0.3) as (typeof HERMETIC)[number]))
+  assert.equal(principleCssValue('As above, so below.'), '"As above, so below."')
+  assert.equal(principleCssValue('a "b" \\ c'), '"a \\"b\\" \\\\ c"')
+
+  const bundlePath = path.resolve(process.cwd(), 'desktop', 'plugin.js')
+  if (!fs.existsSync(bundlePath)) return
+  const code = fs.readFileSync(bundlePath, 'utf8')
+  // Keyed to the landing state (every new chat), drawn above the composer, fed by --sp-principle.
+  assert.match(code, /\[data-chat-landing='true'\] \[data-slot='composer-dock'\]\[data-redesigned-composer\]:not\(\[data-popped-out\]\)::before \{\s*content: var\(--sp-principle, none\);\s*order: -1;/)
+  // Desktop's newcomer greeting is hidden; its check-in card (no data-moment) still wins.
+  assert.match(code, /\[data-chat-landing='true'\] \.discovery-landing-greeting\[data-moment\] \{\s*display: none;/)
+  assert.match(code, /:has\(> \.discovery-landing-greeting:not\(\[data-moment\]\)\)::before \{\s*content: none;/)
+})
