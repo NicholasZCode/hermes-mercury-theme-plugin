@@ -338,6 +338,14 @@ test('built desktop/plugin.js bundle only imports allowed SDK specifiers and reg
   assert.doesNotMatch(code, /mercury-sp-intro-field/)
   assert.match(code, /\[data-chat-surface\]/)
 
+  // The right-hand tool panel mirrors the chat sidebar: smoked-glass fill plus the glowing seam on its
+  // stage-facing edge, scoped to the window-end zone and never the chat stage or the sessions sidebar.
+  const rightPanel = code.slice(code.indexOf('[data-tree-group][data-window-end]'), code.indexOf('.portal-composer-edge {'))
+  assert.match(rightPanel, /background: var\(--portal-sidebar-panel-background\);/)
+  assert.match(rightPanel, /\)::after \{[\s\S]*?left: 1px;[\s\S]*?linear-gradient\(\s*to bottom/)
+  assert.match(rightPanel, /\):hover::after \{\s*opacity: 0\.95;/)
+  assert.match(rightPanel, /\[data-zone-pane='workspace'\],\s*\[data-zone-pane='sessions'\]/)
+
   // Execute every palette command cleanly and verify accent cycle re-registers theme
   for (const cmd of registered.filter(c => c.area === 'palette')) {
     ;(cmd.data as { run: () => void }).run()

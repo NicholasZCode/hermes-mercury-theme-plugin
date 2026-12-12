@@ -31,7 +31,7 @@
 - **Pure Mercury Space Typography & Smoked-Glass Geometry**
   - **Top-left celestial wordmark (`CHATS`):** `12px` uppercase **Sora** with `0.34em` wide tracking (replacing Portal's `32px` condensed `Oswald`).
   - **Sora `200`–`400` hierarchy:** ExtraLight `200` on New Chat display greetings, Light `300` across sidebar rows, composer, and chat prose, and `.22em` spaced capitals on section headers.
-  - **Cosmic glass surfaces:** `24px` pill smoked-glass command bar with an accent-to-violet bottom laser glow, glowing `1px` vertical sidebar seam on hover, and accent-tinted frosted user message bubbles (`18px 18px 6px 18px`).
+  - **Cosmic glass surfaces:** `24px` pill smoked-glass command bar with an accent-to-violet bottom laser glow, glowing `1px` vertical sidebar seam on hover (mirrored on the right-hand Files / Overview / Review tool panel, which shares the sidebar's smoked-glass fill), and accent-tinted frosted user message bubbles (`18px 18px 6px 18px`).
   - **Statusbar Moon Readout:** Quiet breathing `● Mercury · <Moon phase> · <pct>% lit` pill in the bottom statusbar (toggleable in Settings).
 - **Aperture Shutter Intro on New Chat Creation**
   - Three-beat Aperture beam split (horizontal accent laser → parting black shutters onto a decompressing accent bloom → smooth UI fade-in), contained to the **active chat pane** only — the sidebar, titlebar, statusbar and other split panes stay still — strictly when **creating a New Chat** (never on app startup or when switching back from Hermes Market / Settings), without blocking keyboard input (`prefers-reduced-motion` aware, toggleable in Settings).
