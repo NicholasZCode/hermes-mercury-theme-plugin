@@ -157,7 +157,7 @@ function startBackdropSync(ctx: PluginContext): () => void {
   }
 
   // Trigger a crisp 1-second forward dive burst on prompt send (busy: false -> true),
-  // matching Mercury's `pulse={spaceSends}` without holding warp pinned during model thinking.
+  // matching Space's `pulse={spaceSends}` without holding warp pinned during model thinking.
   const syncActivity = () => {
     const prefs = getPrefs()
     const active = isActive()
@@ -228,13 +228,6 @@ function startBackdropSync(ctx: PluginContext): () => void {
 
   cleanups.push(ctx.setInterval(scheduleSync, 600_000))
 
-  // Smoothly migrate if the previous preview slug `mercury-space` was active.
-  if ((root.dataset.hermesTheme ?? '').startsWith('mercury-space')) {
-    ctx.setTimeout(() => {
-      requestTheme(THEME_NAME)
-    }, 32)
-  }
-
   syncBackdrop()
 
   return () => {
@@ -252,17 +245,17 @@ function startBackdropSync(ctx: PluginContext): () => void {
 function buildPaletteCommands(): Array<{ id: string; area: string; data: PaletteContribution }> {
   const commands: PaletteContribution[] = [
     {
-      id: 'mercury.apply',
-      label: 'Mercury: Apply theme',
-      keywords: ['mercury', 'space', 'starfield', 'theme', 'stars'],
+      id: 'space.apply',
+      label: 'Space: Apply theme',
+      keywords: ['space', 'starfield', 'theme', 'stars'],
       run: () => {
         requestTheme(THEME_NAME)
       }
     },
     {
-      id: 'mercury.dive',
-      label: 'Mercury: Trigger warp dive',
-      keywords: ['mercury', 'space', 'warp', 'dive', 'stars', 'hyperdrive'],
+      id: 'space.dive',
+      label: 'Space: Trigger warp dive',
+      keywords: ['space', 'warp', 'dive', 'stars', 'hyperdrive'],
       run: () => {
         if (typeof document !== 'undefined' && !isSpaceThemeName(document.documentElement.dataset.hermesTheme)) {
           requestTheme(THEME_NAME)
@@ -271,9 +264,9 @@ function buildPaletteCommands(): Array<{ id: string; area: string; data: Palette
       }
     },
     {
-      id: 'mercury.aperture',
-      label: 'Mercury: Play Aperture intro',
-      keywords: ['mercury', 'space', 'aperture', 'intro', 'shutter', 'new chat'],
+      id: 'space.aperture',
+      label: 'Space: Play Aperture intro',
+      keywords: ['space', 'aperture', 'intro', 'shutter', 'new chat'],
       run: () => {
         if (typeof document !== 'undefined' && !isSpaceThemeName(document.documentElement.dataset.hermesTheme)) {
           requestTheme(THEME_NAME)
@@ -282,18 +275,17 @@ function buildPaletteCommands(): Array<{ id: string; area: string; data: Palette
       }
     },
     {
-      id: 'mercury.reset-zoom',
-      label: 'Mercury: Reset starfield zoom',
-      keywords: ['mercury', 'space', 'zoom', 'reset', 'starfield'],
+      id: 'space.reset-zoom',
+      label: 'Space: Reset starfield zoom',
+      keywords: ['space', 'zoom', 'reset', 'starfield'],
       run: () => {
         spaceBackdrop.resetZoom()
       }
     },
     {
-      id: 'mercury.cycle-accent',
-      label: 'Mercury: Cycle accent',
+      id: 'space.cycle-accent',
+      label: 'Space: Cycle accent',
       keywords: [
-        'mercury',
         'space',
         'accent',
         'color',
@@ -341,9 +333,9 @@ function buildPaletteCommands(): Array<{ id: string; area: string; data: Palette
       }
     },
     {
-      id: 'mercury.cycle-glass',
-      label: 'Mercury: Cycle glass depth (Clear, Balanced, Deep)',
-      keywords: ['mercury', 'space', 'glass', 'veil', 'blur', 'opacity'],
+      id: 'space.cycle-glass',
+      label: 'Space: Cycle glass depth (Clear, Balanced, Deep)',
+      keywords: ['space', 'glass', 'veil', 'blur', 'opacity'],
       run: () => {
         const current = getPrefs().glass
         const idx = GLASS_LEVELS.findIndex(([id]) => id === current)
@@ -358,9 +350,9 @@ function buildPaletteCommands(): Array<{ id: string; area: string; data: Palette
       }
     },
     {
-      id: 'mercury.toggle-moon',
-      label: 'Mercury: Toggle moon ambience override',
-      keywords: ['mercury', 'space', 'moon', 'lunar', 'ambience', 'sky'],
+      id: 'space.toggle-moon',
+      label: 'Space: Toggle moon ambience override',
+      keywords: ['space', 'moon', 'lunar', 'ambience', 'sky'],
       run: () => {
         const cur = getPrefs()
         const nextOverride = !cur.ambienceOverride

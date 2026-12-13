@@ -1,5 +1,5 @@
 /**
- * Lunar phase and sky ambience calculations ported from Mercury's Space theme.
+ * Lunar phase and sky ambience calculations ported from Space's Space theme.
  * Computed locally from astronomical synodic period — zero network calls.
  */
 

@@ -1010,9 +1010,9 @@ var Starfield = class {
 };
 
 // src/theme.ts
-var PLUGIN_ID = "mercury";
-var PLUGIN_LABEL = "Mercury";
-var THEME_NAME = "mercury";
+var PLUGIN_ID = "space";
+var PLUGIN_LABEL = "Space";
+var THEME_NAME = "space";
 function isSpaceThemeName(name) {
   if (!name) return false;
   const normalized = name.replace(/-(light|dark)$/, "");
@@ -1181,7 +1181,7 @@ function buildLightTerminal(accentHex) {
 var T = `:root:is([data-hermes-theme="${THEME_NAME}"], [data-hermes-theme^="${THEME_NAME}-accent-"], [data-hermes-theme="${THEME_NAME}-dark"], [data-hermes-theme="${THEME_NAME}-light"])`;
 var P = `:root:root[data-shell='portal'][data-custom-skin]:is([data-hermes-theme="${THEME_NAME}"], [data-hermes-theme^="${THEME_NAME}-accent-"], [data-hermes-theme="${THEME_NAME}-dark"], [data-hermes-theme="${THEME_NAME}-light"])`;
 var SPACE_CUSTOM_CSS = `
-/* \u2550\u2550\u2550 Mercury Space \u2014 SDK token & variable styling (zero internal DOM selectors) \u2550\u2550\u2550 */
+/* \u2550\u2550\u2550 Space \u2014 SDK token & variable styling (zero internal DOM selectors) \u2550\u2550\u2550 */
 
 ${T} {
   /* Soft Space geometry in Classic shell (9px..18px steps). */
@@ -1259,13 +1259,13 @@ function buildSpaceTheme(accentHex) {
 }
 
 // src/backdrop.ts
-var LAYER_ID = "mercury-backdrop";
-var STYLE_ID = "mercury-backdrop-style";
-var DYNAMIC_STYLE_ID = "mercury-dynamic-style";
-var INTRO_ID = "mercury-intro";
-var ROOT_ATTR = "data-mercury-theme";
-var GLASS_ATTR = "data-mercury-glass";
-var INTRO_ATTR = "data-mercury-intro";
+var LAYER_ID = "space-backdrop";
+var STYLE_ID = "space-backdrop-style";
+var DYNAMIC_STYLE_ID = "space-dynamic-style";
+var INTRO_ID = "space-intro";
+var ROOT_ATTR = "data-space-theme";
+var GLASS_ATTR = "data-space-glass";
+var INTRO_ATTR = "data-space-intro";
 var INTRO_DURATION_MS = 1650;
 var INTRO_COOLDOWN_MS = 520;
 var INTRO_HOST_SELECTOR = "[data-chat-surface]";
@@ -1343,7 +1343,7 @@ var BACKDROP_CSS = `
   --ui-editor-surface-background: var(--ui-bg-chrome);
 }
 
-/* Pure Mercury Space typography & geometry (ported directly from MERCURY/shell/theme/space.css):
+/* Pure Space typography & geometry (ported directly from the original space.css):
    - Replaces Portal's condensed Oswald 32px wordmark & display headings with Sora 200-400
    - 12px uppercase .34em celestial tracking on the top-left wordmark ("CHATS")
    - Sora ExtraLight 200 on "Welcome back." and Light 300 on UI rows & prose
@@ -1422,7 +1422,7 @@ var BACKDROP_CSS = `
   color: rgba(236, 240, 250, 0.92);
 }
 
-/* Mercury's signature glowing 1px vertical sidebar seam on hover (space.css:58-60). */
+/* Space's signature glowing 1px vertical sidebar seam on hover (space.css:58-60). */
 :root.dark[${ROOT_ATTR}][data-shell='portal'] .portal-sidebar::after {
   content: '';
   position: absolute;
@@ -1501,7 +1501,7 @@ var BACKDROP_CSS = `
   opacity: 0.95;
 }
 
-/* Replace Portal's red-yellow bottom spectrum strip on the command bar with Mercury's cosmic accent-to-violet glow. */
+/* Replace Portal's red-yellow bottom spectrum strip on the command bar with Space's cosmic accent-to-violet glow. */
 :root.dark[${ROOT_ATTR}][data-shell='portal'] .portal-composer-edge {
   height: 1px;
   background: linear-gradient(
@@ -1549,7 +1549,7 @@ var BACKDROP_CSS = `
   letter-spacing: 0.015em;
   text-wrap: balance;
   pointer-events: none;
-  animation: mercury-sp-greet 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: space-sp-greet 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 :root.dark[${ROOT_ATTR}][data-shell='portal'] [data-chat-landing='true'] [data-slot='composer-dock'][data-redesigned-composer]:not([data-popped-out])::before {
   color: rgba(236, 240, 250, 0.9);
@@ -1559,12 +1559,12 @@ var BACKDROP_CSS = `
   content: none;
 }
 
-@keyframes mercury-sp-greet {
+@keyframes space-sp-greet {
   from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: none; }
 }
 
-/* Mercury's accent-tinted frosted glass user bubbles (space.css:225). */
+/* Space's accent-tinted frosted glass user bubbles (space.css:225). */
 :root.dark[${ROOT_ATTR}] .composer-human-message,
 :root.dark[${ROOT_ATTR}][data-shell='portal'] .composer-human-message {
   border-radius: 18px 18px 6px 18px;
@@ -1578,7 +1578,7 @@ var BACKDROP_CSS = `
   border-color: color-mix(in srgb, var(--sp-accent, #0000f2) 44%, rgba(255, 255, 255, 0.14));
 }
 
-@keyframes mercury-sp-breathe {
+@keyframes space-sp-breathe {
   0%, 100% { opacity: 0.45; }
   50% { opacity: 1; }
 }
@@ -1606,7 +1606,7 @@ var BACKDROP_CSS = `
   background: #02030a;
 }
 
-#${LAYER_ID} > canvas.mercury-space-canvas {
+#${LAYER_ID} > canvas.space-canvas {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -1616,11 +1616,11 @@ var BACKDROP_CSS = `
   transition: opacity 480ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-#${LAYER_ID} > canvas.mercury-space-canvas[data-ready] {
+#${LAYER_ID} > canvas.space-canvas[data-ready] {
   opacity: 1;
 }
 
-#${LAYER_ID} > .mercury-space-veil {
+#${LAYER_ID} > .space-veil {
   position: absolute;
   inset: 0;
   pointer-events: none;
@@ -1636,7 +1636,7 @@ var BACKDROP_CSS = `
 }
 
 /* In Light mode, lay a frosted observatory veil over the sky so dark ink maintains >= 7:1 contrast. */
-:root:not(.dark)[${ROOT_ATTR}] #${LAYER_ID} > .mercury-space-veil {
+:root:not(.dark)[${ROOT_ATTR}] #${LAYER_ID} > .space-veil {
   background:
     radial-gradient(ellipse 68% 80% at 52% 50%, rgba(239, 243, 250, 0.92), rgba(232, 238, 249, 0.84)),
     rgba(239, 243, 250, 0.86);
@@ -1666,7 +1666,7 @@ var BACKDROP_CSS = `
 #${INTRO_ID} > .sp-intro-bottom {
   height: 50%;
   background: #000000;
-  animation: mercury-sp-intro-top 0.72s cubic-bezier(0.75, 0, 0.2, 1) 0.36s both;
+  animation: space-sp-intro-top 0.72s cubic-bezier(0.75, 0, 0.2, 1) 0.36s both;
 }
 
 #${INTRO_ID} > .sp-intro-top {
@@ -1675,7 +1675,7 @@ var BACKDROP_CSS = `
 
 #${INTRO_ID} > .sp-intro-bottom {
   bottom: 0;
-  animation-name: mercury-sp-intro-bottom;
+  animation-name: space-sp-intro-bottom;
 }
 
 #${INTRO_ID} > .sp-intro-top::after,
@@ -1720,7 +1720,7 @@ var BACKDROP_CSS = `
   box-shadow:
     0 0 18px 2px color-mix(in srgb, var(--sp-accent, #0000f2) 66%, transparent),
     0 0 60px 8px color-mix(in srgb, var(--sp-accent, #0000f2) 26%, transparent);
-  animation: mercury-sp-intro-line 0.78s cubic-bezier(0.6, 0, 0.2, 1) 0.04s both;
+  animation: space-sp-intro-line 0.78s cubic-bezier(0.6, 0, 0.2, 1) 0.04s both;
 }
 
 /* Beat 2: A local field-wake bloom decompresses behind the parting shutters (inside this pane only;
@@ -1732,36 +1732,36 @@ var BACKDROP_CSS = `
     color-mix(in srgb, var(--sp-accent, #0000f2) 38%, transparent),
     transparent 70%
   );
-  animation: mercury-sp-intro-bloom 1.05s cubic-bezier(0.2, 0.8, 0.2, 1) 0.36s both;
+  animation: space-sp-intro-bloom 1.05s cubic-bezier(0.2, 0.8, 0.2, 1) 0.36s both;
 }
 
 /* Beat 3: This pane's own UI materializes right after the shutters reveal open space (stays interactive the whole time). */
 :root[${ROOT_ATTR}] [${INTRO_ATTR}] > :not(#${INTRO_ID}) {
-  animation: mercury-sp-intro-ui 0.52s ease-out 0.76s both;
+  animation: space-sp-intro-ui 0.52s ease-out 0.76s both;
 }
 
-@keyframes mercury-sp-intro-line {
+@keyframes space-sp-intro-line {
   0% { opacity: 0; transform: scaleX(0); }
   55% { opacity: 1; transform: scaleX(1); }
   100% { opacity: 0; transform: scaleX(1); }
 }
 
-@keyframes mercury-sp-intro-top {
+@keyframes space-sp-intro-top {
   from { transform: translateY(0); }
   to { transform: translateY(-100%); }
 }
 
-@keyframes mercury-sp-intro-bottom {
+@keyframes space-sp-intro-bottom {
   from { transform: translateY(0); }
   to { transform: translateY(100%); }
 }
 
-@keyframes mercury-sp-intro-bloom {
+@keyframes space-sp-intro-bloom {
   from { opacity: 1; transform: scaleY(1.6) scaleX(1.1); }
   to { opacity: 0; transform: scale(1); }
 }
 
-@keyframes mercury-sp-intro-ui {
+@keyframes space-sp-intro-ui {
   from { opacity: 0; }
   to { opacity: 1; }
 }
@@ -1929,9 +1929,9 @@ var SpaceBackdropManager = class {
       layer.id = LAYER_ID;
       layer.setAttribute("aria-hidden", "true");
       const canvas = document.createElement("canvas");
-      canvas.className = "mercury-space-canvas";
+      canvas.className = "space-canvas";
       const veil = document.createElement("div");
-      veil.className = "mercury-space-veil";
+      veil.className = "space-veil";
       layer.append(canvas, veil);
       document.body.prepend(layer);
       this.layer = layer;
@@ -2525,7 +2525,7 @@ function SpaceAppearanceCard() {
       children: [
         /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }, children: [
           /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }, children: [
-            /* @__PURE__ */ jsx("span", { style: { fontWeight: 600, fontSize: "0.875rem", color: "var(--ui-text-primary)" }, children: "Mercury" }),
+            /* @__PURE__ */ jsx("span", { style: { fontWeight: 600, fontSize: "0.875rem", color: "var(--ui-text-primary)" }, children: "Space" }),
             /* @__PURE__ */ jsxs(Badge, { variant: "secondary", children: [
               moon.name,
               " \xB7 ",
@@ -2594,7 +2594,7 @@ function SpaceSettingsPage() {
         /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }, children: [
           /* @__PURE__ */ jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 4 }, children: [
             /* @__PURE__ */ jsxs("div", { style: { display: "flex", alignItems: "center", gap: 8 }, children: [
-              /* @__PURE__ */ jsx("span", { style: { fontWeight: 600, fontSize: "1rem", color: "var(--ui-text-primary)" }, children: "Mercury" }),
+              /* @__PURE__ */ jsx("span", { style: { fontWeight: 600, fontSize: "1rem", color: "var(--ui-text-primary)" }, children: "Space" }),
               /* @__PURE__ */ jsx(Badge, { variant: active ? "default" : "secondary", children: active ? "Active" : "Inactive" })
             ] }),
             /* @__PURE__ */ jsxs("span", { style: { fontSize: "0.75rem", color: "var(--ui-text-tertiary)" }, children: [
@@ -2675,7 +2675,7 @@ function SpaceStatusbarPill() {
         fontWeight: 300,
         cursor: "pointer"
       },
-      title: "Mercury lunar ambience \u2014 click to open Settings",
+      title: "Space lunar ambience \u2014 click to open Settings",
       type: "button",
       children: [
         /* @__PURE__ */ jsx(
@@ -2688,13 +2688,13 @@ function SpaceStatusbarPill() {
               borderRadius: "50%",
               background: "var(--sp-accent, #0000f2)",
               boxShadow: "0 0 8px var(--sp-accent, #0000f2)",
-              animation: "mercury-sp-breathe 3s ease-in-out infinite",
+              animation: "space-sp-breathe 3s ease-in-out infinite",
               flexShrink: 0
             }
           }
         ),
         /* @__PURE__ */ jsxs("span", { children: [
-          "Mercury \xB7 ",
+          "Space \xB7 ",
           pctLabel
         ] })
       ]
@@ -2846,11 +2846,6 @@ function startBackdropSync(ctx) {
     cleanups.push(ctx.addEventListener(window, "keydown", onWindowKeyDown, true));
   }
   cleanups.push(ctx.setInterval(scheduleSync, 6e5));
-  if ((root.dataset.hermesTheme ?? "").startsWith("mercury-space")) {
-    ctx.setTimeout(() => {
-      requestTheme2(THEME_NAME);
-    }, 32);
-  }
   syncBackdrop();
   return () => {
     if (rafId && typeof window !== "undefined") {
@@ -2866,17 +2861,17 @@ function startBackdropSync(ctx) {
 function buildPaletteCommands() {
   const commands = [
     {
-      id: "mercury.apply",
-      label: "Mercury: Apply theme",
-      keywords: ["mercury", "space", "starfield", "theme", "stars"],
+      id: "space.apply",
+      label: "Space: Apply theme",
+      keywords: ["space", "starfield", "theme", "stars"],
       run: () => {
         requestTheme2(THEME_NAME);
       }
     },
     {
-      id: "mercury.dive",
-      label: "Mercury: Trigger warp dive",
-      keywords: ["mercury", "space", "warp", "dive", "stars", "hyperdrive"],
+      id: "space.dive",
+      label: "Space: Trigger warp dive",
+      keywords: ["space", "warp", "dive", "stars", "hyperdrive"],
       run: () => {
         if (typeof document !== "undefined" && !isSpaceThemeName(document.documentElement.dataset.hermesTheme)) {
           requestTheme2(THEME_NAME);
@@ -2885,9 +2880,9 @@ function buildPaletteCommands() {
       }
     },
     {
-      id: "mercury.aperture",
-      label: "Mercury: Play Aperture intro",
-      keywords: ["mercury", "space", "aperture", "intro", "shutter", "new chat"],
+      id: "space.aperture",
+      label: "Space: Play Aperture intro",
+      keywords: ["space", "aperture", "intro", "shutter", "new chat"],
       run: () => {
         if (typeof document !== "undefined" && !isSpaceThemeName(document.documentElement.dataset.hermesTheme)) {
           requestTheme2(THEME_NAME);
@@ -2896,18 +2891,17 @@ function buildPaletteCommands() {
       }
     },
     {
-      id: "mercury.reset-zoom",
-      label: "Mercury: Reset starfield zoom",
-      keywords: ["mercury", "space", "zoom", "reset", "starfield"],
+      id: "space.reset-zoom",
+      label: "Space: Reset starfield zoom",
+      keywords: ["space", "zoom", "reset", "starfield"],
       run: () => {
         spaceBackdrop.resetZoom();
       }
     },
     {
-      id: "mercury.cycle-accent",
-      label: "Mercury: Cycle accent",
+      id: "space.cycle-accent",
+      label: "Space: Cycle accent",
       keywords: [
-        "mercury",
         "space",
         "accent",
         "color",
@@ -2955,9 +2949,9 @@ function buildPaletteCommands() {
       }
     },
     {
-      id: "mercury.cycle-glass",
-      label: "Mercury: Cycle glass depth (Clear, Balanced, Deep)",
-      keywords: ["mercury", "space", "glass", "veil", "blur", "opacity"],
+      id: "space.cycle-glass",
+      label: "Space: Cycle glass depth (Clear, Balanced, Deep)",
+      keywords: ["space", "glass", "veil", "blur", "opacity"],
       run: () => {
         const current = getPrefs().glass;
         const idx = GLASS_LEVELS.findIndex(([id]) => id === current);
@@ -2972,9 +2966,9 @@ function buildPaletteCommands() {
       }
     },
     {
-      id: "mercury.toggle-moon",
-      label: "Mercury: Toggle moon ambience override",
-      keywords: ["mercury", "space", "moon", "lunar", "ambience", "sky"],
+      id: "space.toggle-moon",
+      label: "Space: Toggle moon ambience override",
+      keywords: ["space", "moon", "lunar", "ambience", "sky"],
       run: () => {
         const cur = getPrefs();
         const nextOverride = !cur.ambienceOverride;

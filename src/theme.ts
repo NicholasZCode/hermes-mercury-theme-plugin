@@ -6,9 +6,9 @@ import type {
 } from '@hermes/plugin-sdk'
 import { hexRgb } from './starfield'
 
-export const PLUGIN_ID = 'mercury'
-export const PLUGIN_LABEL = 'Mercury'
-export const THEME_NAME = 'mercury'
+export const PLUGIN_ID = 'space'
+export const PLUGIN_LABEL = 'Space'
+export const THEME_NAME = 'space'
 export const DEFAULT_ACCENT_HEX = '#0000f2'
 
 /**
@@ -41,7 +41,7 @@ function normalizeHexColor(value: string | null | undefined): string | null {
 }
 
 /**
- * True when the painted theme name resolves to Mercury (including light/dark suffixes
+ * True when the painted theme name resolves to Space (including light/dark suffixes
  * or Desktop's `-accent-<hex>` retint copies).
  */
 export function isSpaceThemeName(name: string | null | undefined): boolean {
@@ -252,7 +252,7 @@ const T = `:root:is([data-hermes-theme="${THEME_NAME}"], [data-hermes-theme^="${
 const P = `:root:root[data-shell='portal'][data-custom-skin]:is([data-hermes-theme="${THEME_NAME}"], [data-hermes-theme^="${THEME_NAME}-accent-"], [data-hermes-theme="${THEME_NAME}-dark"], [data-hermes-theme="${THEME_NAME}-light"])`
 
 export const SPACE_CUSTOM_CSS = `
-/* ═══ Mercury Space — SDK token & variable styling (zero internal DOM selectors) ═══ */
+/* ═══ Space — SDK token & variable styling (zero internal DOM selectors) ═══ */
 
 ${T} {
   /* Soft Space geometry in Classic shell (9px..18px steps). */
