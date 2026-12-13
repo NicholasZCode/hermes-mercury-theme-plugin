@@ -257,7 +257,7 @@ test('built desktop/plugin.js bundle only imports allowed SDK specifiers and reg
   assert.ok(registered.some(c => c.area === 'themes' && c.id === 'space'))
   assert.ok(registered.some(c => c.area === 'appearance.extra'))
   assert.ok(registered.some(c => c.area === 'statusBar.right' && c.id === 'moon-pill'))
-  assert.equal(registered.filter(c => c.area === 'palette').length, 7)
+  assert.equal(registered.filter(c => c.area === 'palette').length, 8)
   assert.equal(settingsPages.length, 1)
   assert.equal(settingsPages[0]!.title, 'Space')
 
@@ -370,4 +370,18 @@ test('new-chat greeting: a fresh Hermetic principle painted on every landing, no
   // Desktop's newcomer greeting is hidden; its check-in card (no data-moment) still wins.
   assert.match(code, /\[data-chat-landing='true'\] \.discovery-landing-greeting\[data-moment\] \{\s*display: none;/)
   assert.match(code, /:has\(> \.discovery-landing-greeting:not\(\[data-moment\]\)\)::before \{\s*content: none;/)
+})
+
+test('chats section: header hit-test, fold pref default, and css gated on the fold attribute', async () => {
+  const { isChatsHeaderHit, chatsCss } = await import('../src/chats')
+  assert.equal(isChatsHeaderHit(8, 30), true)
+  assert.equal(isChatsHeaderHit(31, 30), false)
+  assert.equal(isChatsHeaderHit(-1, 30), false)
+  assert.equal(isChatsHeaderHit(11, 0), true) // never a zero-height target
+  assert.equal(DEFAULT_PREFS.chatsFolded, false)
+  assert.equal(sanitizePrefs({ chatsFolded: true }).chatsFolded, true)
+  assert.equal(sanitizePrefs({ chatsFolded: 'yes' }).chatsFolded, false)
+  const css = chatsCss('data-space-theme')
+  assert.match(css, /\.portal-agent-projects \+ \.portal-session-list/)
+  assert.match(css, /\[data-space-chats='folded'\]/)
 })

@@ -21,6 +21,8 @@ export interface SpacePrefs {
   introOnActivate: boolean
   /** Show the breathing lunar ambience readout pill in the statusbar while Space is active. */
   statusbarMoon: boolean
+  /** The side nav's CHATS section (chats outside any project) folded away. */
+  chatsFolded: boolean
 }
 
 export const NOUS_BLUE_HEX = '#0000f2'
@@ -77,7 +79,8 @@ export const DEFAULT_PREFS: SpacePrefs = {
   glass: 'balanced',
   warpOnActivity: true,
   introOnActivate: true,
-  statusbarMoon: true
+  statusbarMoon: true,
+  chatsFolded: false
 }
 
 const STORAGE_KEY = 'prefs.v1'
@@ -115,7 +118,8 @@ export function sanitizePrefs(raw: unknown): SpacePrefs {
     glass: isGlassDepth(v.glass) ? v.glass : DEFAULT_PREFS.glass,
     warpOnActivity: typeof v.warpOnActivity === 'boolean' ? v.warpOnActivity : DEFAULT_PREFS.warpOnActivity,
     introOnActivate: typeof v.introOnActivate === 'boolean' ? v.introOnActivate : DEFAULT_PREFS.introOnActivate,
-    statusbarMoon: typeof v.statusbarMoon === 'boolean' ? v.statusbarMoon : DEFAULT_PREFS.statusbarMoon
+    statusbarMoon: typeof v.statusbarMoon === 'boolean' ? v.statusbarMoon : DEFAULT_PREFS.statusbarMoon,
+    chatsFolded: typeof v.chatsFolded === 'boolean' ? v.chatsFolded : DEFAULT_PREFS.chatsFolded
   }
 }
 

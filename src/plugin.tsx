@@ -12,6 +12,7 @@ import {
   THEMES_AREA
 } from '@hermes/plugin-sdk'
 import { spaceBackdrop } from './backdrop'
+import { onChatsHeader, paintChats } from './chats'
 import {
   bindPrefsStorage,
   GLASS_LEVELS,
@@ -133,9 +134,11 @@ function startBackdropSync(ctx: PluginContext): () => void {
     if (!isSpaceThemeName(painted)) {
       spaceBackdrop.cruise(false)
       spaceBackdrop.hide()
+      paintChats(null)
       return
     }
 
+    paintChats(getPrefs().chatsFolded)
     const prefs = getPrefs()
     const override = $accentOverride?.get?.() ?? null
     const suffix = extractThemeAccentSuffix(painted)
@@ -178,6 +181,23 @@ function startBackdropSync(ctx: PluginContext): () => void {
   })
   cleanups.push(() => observer.disconnect())
 
+  // Keep the CHATS count fresh as the side nav list grows, shrinks or remounts.
+  if (typeof document !== 'undefined' && document.body) {
+    let chatsRaf = 0
+    const chatsObserver = new MutationObserver(() => {
+      if (chatsRaf || !isActive()) return
+      chatsRaf = window.requestAnimationFrame(() => {
+        chatsRaf = 0
+        if (isActive()) paintChats(getPrefs().chatsFolded)
+      })
+    })
+    chatsObserver.observe(document.body, { childList: true, subtree: true })
+    cleanups.push(() => {
+      chatsObserver.disconnect()
+      if (chatsRaf) window.cancelAnimationFrame(chatsRaf)
+    })
+  }
+
   cleanups.push(
     subscribePrefs(() => {
       syncBackdrop()
@@ -205,6 +225,12 @@ function startBackdropSync(ctx: PluginContext): () => void {
       }
     }
     const onWindowClick = (event: Event) => {
+      if (isActive() && onChatsHeader(event)) {
+        event.preventDefault()
+        event.stopPropagation()
+        updatePrefs({ chatsFolded: !getPrefs().chatsFolded })
+        return
+      }
       if (!isActive() || !isExplicitNewChatTarget(event.target)) return
       spaceBackdrop.rotatePrinciple()
       if (getPrefs().introOnActivate) {
@@ -246,6 +272,7 @@ function startBackdropSync(ctx: PluginContext): () => void {
       fn()
     }
     spaceBackdrop.hide()
+    paintChats(null)
   }
 }
 
@@ -355,6 +382,12 @@ function buildPaletteCommands(): Array<{ id: string; area: string; data: Palette
           durationMs: 2200
         })
       }
+    },
+    {
+      id: 'space.toggle-chats',
+      label: 'Space: Fold or unfold the Chats section',
+      keywords: ['space', 'chats', 'sidebar', 'collapse', 'expand', 'fold'],
+      run: () => updatePrefs({ chatsFolded: !getPrefs().chatsFolded })
     },
     {
       id: 'space.toggle-moon',

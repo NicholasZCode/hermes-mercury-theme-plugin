@@ -13,6 +13,59 @@ import {
 // src/backdrop.ts
 import { createBudgetedLoop } from "@hermes/plugin-sdk";
 
+// src/chats.ts
+var LOOSE_CHATS = ".portal-agent-projects + .portal-session-list";
+var CHATS_ATTR = "data-space-chats";
+var CHATS_COUNT_ATTR = "data-space-count";
+function isChatsHeaderHit(offsetY, headerHeight) {
+  return offsetY >= 0 && offsetY <= Math.max(headerHeight, 12);
+}
+function onChatsHeader(event) {
+  if (typeof document === "undefined") return false;
+  if (!(event instanceof MouseEvent) || !(event.target instanceof HTMLElement) || !event.target.matches(LOOSE_CHATS)) {
+    return false;
+  }
+  const list = event.target;
+  const head = getComputedStyle(list, "::before");
+  const height = (parseFloat(head.height) || 0) + (parseFloat(head.marginBottom) || 0) + (parseFloat(getComputedStyle(list).paddingTop) || 0);
+  return isChatsHeaderHit(event.clientY - list.getBoundingClientRect().top, height);
+}
+function paintChats(folded) {
+  if (typeof document === "undefined") return;
+  const root = document.documentElement;
+  if (folded === null) {
+    root.removeAttribute(CHATS_ATTR);
+    for (const el of document.querySelectorAll(`[${CHATS_COUNT_ATTR}]`)) el.removeAttribute(CHATS_COUNT_ATTR);
+    return;
+  }
+  const state = folded ? "folded" : "open";
+  if (root.getAttribute(CHATS_ATTR) !== state) root.setAttribute(CHATS_ATTR, state);
+  for (const list of document.querySelectorAll(LOOSE_CHATS)) {
+    const n = String(list.querySelectorAll("[data-slot=row-button]").length);
+    if (list.getAttribute(CHATS_COUNT_ATTR) !== n) list.setAttribute(CHATS_COUNT_ATTR, n);
+  }
+}
+function chatsCss(rootAttr) {
+  const R = `:root[${rootAttr}][data-shell='portal']`;
+  const LIST = `.portal-agent-projects + .portal-session-list:has([data-slot=row-button])`;
+  return `
+/* CHATS section: its own collapsible header beneath the projects (toggled in chats.ts). */
+${R} ${LIST} { margin-top: 12px; }
+${R} ${LIST}::before {
+  content: '\u25BE\\2002 Chats'; display: flex; align-items: center; gap: 8px; margin: 0 0 4px 10px; padding: 6px 0;
+  font-size: 0.6875rem; font-weight: 500; letter-spacing: 0.22em; text-transform: uppercase;
+  color: color-mix(in srgb, currentColor 52%, transparent);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--sp-accent, #0000f2) 55%, transparent), transparent) right center / calc(100% - 7em) 1px no-repeat;
+  cursor: pointer; user-select: none; transition: color 0.15s ease;
+}
+${R} ${LIST}:hover::before { color: color-mix(in srgb, currentColor 82%, transparent); }
+${R}[${CHATS_ATTR}='folded'] ${LIST}::before {
+  content: '\u25B8\\2002 Chats\\2002 \\00B7\\2002 ' attr(${CHATS_COUNT_ATTR}); background-size: calc(100% - 10em) 1px;
+}
+${R}[${CHATS_ATTR}='folded'] ${LIST} > * { display: none !important; }
+`;
+}
+
 // src/greeting.ts
 var HERMETIC = [
   "Everything is mind; the Universe is mental.",
@@ -1422,6 +1475,7 @@ var BACKDROP_CSS = `
   color: rgba(236, 240, 250, 0.92);
 }
 
+${chatsCss(ROOT_ATTR)}
 /* Space's signature glowing 1px vertical sidebar seam on hover (space.css:58-60). */
 :root.dark[${ROOT_ATTR}][data-shell='portal'] .portal-sidebar::after {
   content: '';
@@ -2096,7 +2150,8 @@ var DEFAULT_PREFS = {
   glass: "balanced",
   warpOnActivity: true,
   introOnActivate: true,
-  statusbarMoon: true
+  statusbarMoon: true,
+  chatsFolded: false
 };
 var STORAGE_KEY = "prefs.v1";
 var clamp = (value, [min, max], fallback) => typeof value === "number" && Number.isFinite(value) ? Math.min(max, Math.max(min, Math.round(value * 100) / 100)) : fallback;
@@ -2118,7 +2173,8 @@ function sanitizePrefs(raw) {
     glass: isGlassDepth(v.glass) ? v.glass : DEFAULT_PREFS.glass,
     warpOnActivity: typeof v.warpOnActivity === "boolean" ? v.warpOnActivity : DEFAULT_PREFS.warpOnActivity,
     introOnActivate: typeof v.introOnActivate === "boolean" ? v.introOnActivate : DEFAULT_PREFS.introOnActivate,
-    statusbarMoon: typeof v.statusbarMoon === "boolean" ? v.statusbarMoon : DEFAULT_PREFS.statusbarMoon
+    statusbarMoon: typeof v.statusbarMoon === "boolean" ? v.statusbarMoon : DEFAULT_PREFS.statusbarMoon,
+    chatsFolded: typeof v.chatsFolded === "boolean" ? v.chatsFolded : DEFAULT_PREFS.chatsFolded
   };
 }
 var currentPrefs = { ...DEFAULT_PREFS };
@@ -2765,8 +2821,10 @@ function startBackdropSync(ctx) {
     if (!isSpaceThemeName(painted)) {
       spaceBackdrop.cruise(false);
       spaceBackdrop.hide();
+      paintChats(null);
       return;
     }
+    paintChats(getPrefs().chatsFolded);
     const prefs = getPrefs();
     const override = $accentOverride2?.get?.() ?? null;
     const suffix = extractThemeAccentSuffix(painted);
@@ -2800,6 +2858,21 @@ function startBackdropSync(ctx) {
     attributeFilter: ["data-hermes-theme", "data-portal-accent", "data-shell", "class"]
   });
   cleanups.push(() => observer.disconnect());
+  if (typeof document !== "undefined" && document.body) {
+    let chatsRaf = 0;
+    const chatsObserver = new MutationObserver(() => {
+      if (chatsRaf || !isActive()) return;
+      chatsRaf = window.requestAnimationFrame(() => {
+        chatsRaf = 0;
+        if (isActive()) paintChats(getPrefs().chatsFolded);
+      });
+    });
+    chatsObserver.observe(document.body, { childList: true, subtree: true });
+    cleanups.push(() => {
+      chatsObserver.disconnect();
+      if (chatsRaf) window.cancelAnimationFrame(chatsRaf);
+    });
+  }
   cleanups.push(
     subscribePrefs(() => {
       syncBackdrop();
@@ -2825,6 +2898,12 @@ function startBackdropSync(ctx) {
       }
     };
     const onWindowClick = (event) => {
+      if (isActive() && onChatsHeader(event)) {
+        event.preventDefault();
+        event.stopPropagation();
+        updatePrefs({ chatsFolded: !getPrefs().chatsFolded });
+        return;
+      }
       if (!isActive() || !isExplicitNewChatTarget(event.target)) return;
       spaceBackdrop.rotatePrinciple();
       if (getPrefs().introOnActivate) {
@@ -2861,6 +2940,7 @@ function startBackdropSync(ctx) {
       fn();
     }
     spaceBackdrop.hide();
+    paintChats(null);
   };
 }
 function buildPaletteCommands() {
@@ -2969,6 +3049,12 @@ function buildPaletteCommands() {
           durationMs: 2200
         });
       }
+    },
+    {
+      id: "space.toggle-chats",
+      label: "Space: Fold or unfold the Chats section",
+      keywords: ["space", "chats", "sidebar", "collapse", "expand", "fold"],
+      run: () => updatePrefs({ chatsFolded: !getPrefs().chatsFolded })
     },
     {
       id: "space.toggle-moon",

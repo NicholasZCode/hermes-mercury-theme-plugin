@@ -1,4 +1,5 @@
 import { createBudgetedLoop, type PluginContext } from '@hermes/plugin-sdk'
+import { chatsCss } from './chats'
 import { nextPrinciple, PRINCIPLE_VAR, principleCssValue } from './greeting'
 import { type GlassDepth, type SpacePrefs } from './prefs'
 import { Starfield } from './starfield'
@@ -202,6 +203,7 @@ const BACKDROP_CSS = `
   color: rgba(236, 240, 250, 0.92);
 }
 
+${chatsCss(ROOT_ATTR)}
 /* Space's signature glowing 1px vertical sidebar seam on hover (space.css:58-60). */
 :root.dark[${ROOT_ATTR}][data-shell='portal'] .portal-sidebar::after {
   content: '';
