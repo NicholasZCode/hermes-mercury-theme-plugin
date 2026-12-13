@@ -1,12 +1,12 @@
-# Mercury — Theme Plugin for Hermes Desktop
+# Space Theme Plugin for Hermes Desktop
 
-![Mercury — Interactive 3D starfield & smoked-glass theme for Hermes Desktop](media/catalog-cover.jpg)
+![SPACE — Interactive 3D starfield & smoked-glass theme for Hermes Desktop](media/catalog-cover.jpg)
 
-**Mercury** brings an interactive 3D sky-sphere starfield, fractal deep-field zoom, lunar-phase ambience, Sora typography, and smoked-glass panels to **Hermes Desktop** (both the redesigned Portal interface and the Classic interface).
+**SPACE** brings an interactive 3D sky-sphere starfield, fractal deep-field zoom, lunar-phase ambience, Sora typography, and smoked-glass panels to **Hermes Desktop** (both the redesigned Portal interface and the Classic interface).
 
-![Mercury theme on New Chat — 3D starfield, nebulae, pointer constellations, and smoked-glass composer](media/mercury-new-chat.jpg)
+![SPACE theme on New Chat — 3D starfield, nebulae, pointer constellations, and smoked-glass composer](media/mercury-new-chat.jpg)
 
-![Mercury Appearance controls — cosmic accent swatches, star density, drift speed, live lunar ambience, and glass depth](media/mercury-settings.jpg)
+![SPACE Appearance controls — cosmic accent swatches, star density, drift speed, live lunar ambience, and glass depth](media/mercury-settings.jpg)
 
 ## Highlights
 
