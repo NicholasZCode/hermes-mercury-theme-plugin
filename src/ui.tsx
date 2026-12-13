@@ -389,7 +389,7 @@ export function SpaceAppearanceCard() {
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           <span style={{ fontWeight: 600, fontSize: '0.875rem', color: 'var(--ui-text-primary)' }}>
-            Mercury
+            Space
           </span>
           <Badge variant="secondary">
             {moon.name} · {moon.pct}%
@@ -440,7 +440,7 @@ export function SpaceAppearanceCard() {
 }
 
 /**
- * Full plugin settings page rendered under Settings -> Plugins -> Mercury Space.
+ * Full plugin settings page rendered under Settings -> Plugins -> Space.
  */
 export function SpaceSettingsPage() {
   const { active, resolvedMode, setTheme, setMode } = useActiveSpaceState()
@@ -461,7 +461,7 @@ export function SpaceSettingsPage() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <span style={{ fontWeight: 600, fontSize: '1rem', color: 'var(--ui-text-primary)' }}>
-              Mercury
+              Space
             </span>
             <Badge variant={active ? 'default' : 'secondary'}>{active ? 'Active' : 'Inactive'}</Badge>
           </div>
@@ -514,7 +514,7 @@ export function SpaceSettingsPage() {
 }
 
 /**
- * Quiet breathing lunar readout in `STATUSBAR_AREAS.right` while Mercury is active.
+ * Quiet breathing lunar readout in `STATUSBAR_AREAS.right` while Space is active.
  */
 export function SpaceStatusbarPill() {
   const prefs = useSpacePrefs()
@@ -547,7 +547,7 @@ export function SpaceStatusbarPill() {
         fontWeight: 300,
         cursor: 'pointer'
       }}
-      title="Mercury lunar ambience — click to open Settings"
+      title="Space lunar ambience — click to open Settings"
       type="button"
     >
       <span
@@ -558,11 +558,11 @@ export function SpaceStatusbarPill() {
           borderRadius: '50%',
           background: 'var(--sp-accent, #0000f2)',
           boxShadow: '0 0 8px var(--sp-accent, #0000f2)',
-          animation: 'mercury-sp-breathe 3s ease-in-out infinite',
+          animation: 'space-sp-breathe 3s ease-in-out infinite',
           flexShrink: 0
         }}
       />
-      <span>Mercury · {pctLabel}</span>
+      <span>Space · {pctLabel}</span>
     </button>
   )
 }

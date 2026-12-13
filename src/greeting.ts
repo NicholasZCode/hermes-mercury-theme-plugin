@@ -1,5 +1,5 @@
 /**
- * Space's new-chat greeting (Mercury `shell/theme/space/SpaceGreeting.tsx`): one Hermetic principle
+ * Space's new-chat greeting (the original `SpaceGreeting.tsx`): one Hermetic principle
  * rises over the field above the centred command bar.
  *
  * Desktop only prints its own landing greeting for newcomers (`$landingMoment`,
@@ -8,7 +8,7 @@
  * custom property the plugin sets on <html>. It is paint, not text: not selectable, not read aloud.
  */
 
-/** The seven Hermetic principles (Mercury ChatView.dc.html). */
+/** The seven Hermetic principles (original ChatView.dc.html). */
 export const HERMETIC = [
   'Everything is mind; the Universe is mental.',
   'As above, so below; as below, so above.',

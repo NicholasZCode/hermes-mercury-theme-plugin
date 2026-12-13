@@ -19,7 +19,7 @@ export interface SpacePrefs {
   warpOnActivity: boolean
   /** Play the Aperture shutter intro whenever opening a New Chat. */
   introOnActivate: boolean
-  /** Show the breathing lunar ambience readout pill in the statusbar while Mercury is active. */
+  /** Show the breathing lunar ambience readout pill in the statusbar while Space is active. */
   statusbarMoon: boolean
 }
 

@@ -1,9 +1,9 @@
-# Mercury — companion CLI / TUI skin for Hermes Agent
-# Copy to ~/.hermes/skins/mercury.yaml and activate with:
-#   hermes config set display.skin mercury
+# Space — companion CLI / TUI skin for Hermes Agent
+# Copy to ~/.hermes/skins/space.yaml and activate with:
+#   hermes config set display.skin space
 
-name: mercury
-description: "Deep cosmic void with Sky blue starlight, Violet nebulae, Mint ok, and Amber attention — companion CLI/TUI skin for the Mercury Desktop theme plugin."
+name: space
+description: "Deep cosmic void with Sky blue starlight, Violet nebulae, Mint ok, and Amber attention — companion CLI/TUI skin for the Space Desktop theme plugin."
 
 colors:
   background: "#02030a"

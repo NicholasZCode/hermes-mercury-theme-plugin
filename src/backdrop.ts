@@ -4,13 +4,13 @@ import { type GlassDepth, type SpacePrefs } from './prefs'
 import { Starfield } from './starfield'
 import { darkenForLight, foregroundOnAccent, liftInkForDark } from './theme'
 
-const LAYER_ID = 'mercury-backdrop'
-const STYLE_ID = 'mercury-backdrop-style'
-const DYNAMIC_STYLE_ID = 'mercury-dynamic-style'
-const INTRO_ID = 'mercury-intro'
-const ROOT_ATTR = 'data-mercury-theme'
-const GLASS_ATTR = 'data-mercury-glass'
-const INTRO_ATTR = 'data-mercury-intro'
+const LAYER_ID = 'space-backdrop'
+const STYLE_ID = 'space-backdrop-style'
+const DYNAMIC_STYLE_ID = 'space-dynamic-style'
+const INTRO_ID = 'space-intro'
+const ROOT_ATTR = 'data-space-theme'
+const GLASS_ATTR = 'data-space-glass'
+const INTRO_ATTR = 'data-space-intro'
 
 const INTRO_DURATION_MS = 1650
 const INTRO_COOLDOWN_MS = 520
@@ -66,7 +66,7 @@ function findIntroHost(origin: Element | null): HTMLElement | null {
 /**
  * Veil opacity and panel translucency presets for the three Glass depth modes:
  * - clear: minimal stage veil (14%), crisp open starfield everywhere
- * - balanced: Mercury Space's default smoked glass (28% centre focus, ~58% sidebar glass)
+ * - balanced: Space's default smoked glass (28% centre focus, ~58% sidebar glass)
  * - deep: calmer reading veil (48% stage tint, ~76% sidebar glass) for long coding sessions
  */
 const GLASS_PRESETS: Record<GlassDepth, { stageTint: string; focusTint: string; panelKeep: string; cardKeep: string }> = {
@@ -123,7 +123,7 @@ const BACKDROP_CSS = `
   --ui-editor-surface-background: var(--ui-bg-chrome);
 }
 
-/* Pure Mercury Space typography & geometry (ported directly from MERCURY/shell/theme/space.css):
+/* Pure Space typography & geometry (ported directly from the original space.css):
    - Replaces Portal's condensed Oswald 32px wordmark & display headings with Sora 200-400
    - 12px uppercase .34em celestial tracking on the top-left wordmark ("CHATS")
    - Sora ExtraLight 200 on "Welcome back." and Light 300 on UI rows & prose
@@ -202,7 +202,7 @@ const BACKDROP_CSS = `
   color: rgba(236, 240, 250, 0.92);
 }
 
-/* Mercury's signature glowing 1px vertical sidebar seam on hover (space.css:58-60). */
+/* Space's signature glowing 1px vertical sidebar seam on hover (space.css:58-60). */
 :root.dark[${ROOT_ATTR}][data-shell='portal'] .portal-sidebar::after {
   content: '';
   position: absolute;
@@ -281,7 +281,7 @@ const BACKDROP_CSS = `
   opacity: 0.95;
 }
 
-/* Replace Portal's red-yellow bottom spectrum strip on the command bar with Mercury's cosmic accent-to-violet glow. */
+/* Replace Portal's red-yellow bottom spectrum strip on the command bar with Space's cosmic accent-to-violet glow. */
 :root.dark[${ROOT_ATTR}][data-shell='portal'] .portal-composer-edge {
   height: 1px;
   background: linear-gradient(
@@ -329,7 +329,7 @@ const BACKDROP_CSS = `
   letter-spacing: 0.015em;
   text-wrap: balance;
   pointer-events: none;
-  animation: mercury-sp-greet 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: space-sp-greet 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 :root.dark[${ROOT_ATTR}][data-shell='portal'] [data-chat-landing='true'] [data-slot='composer-dock'][data-redesigned-composer]:not([data-popped-out])::before {
   color: rgba(236, 240, 250, 0.9);
@@ -339,12 +339,12 @@ const BACKDROP_CSS = `
   content: none;
 }
 
-@keyframes mercury-sp-greet {
+@keyframes space-sp-greet {
   from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: none; }
 }
 
-/* Mercury's accent-tinted frosted glass user bubbles (space.css:225). */
+/* Space's accent-tinted frosted glass user bubbles (space.css:225). */
 :root.dark[${ROOT_ATTR}] .composer-human-message,
 :root.dark[${ROOT_ATTR}][data-shell='portal'] .composer-human-message {
   border-radius: 18px 18px 6px 18px;
@@ -358,7 +358,7 @@ const BACKDROP_CSS = `
   border-color: color-mix(in srgb, var(--sp-accent, #0000f2) 44%, rgba(255, 255, 255, 0.14));
 }
 
-@keyframes mercury-sp-breathe {
+@keyframes space-sp-breathe {
   0%, 100% { opacity: 0.45; }
   50% { opacity: 1; }
 }
@@ -386,7 +386,7 @@ const BACKDROP_CSS = `
   background: #02030a;
 }
 
-#${LAYER_ID} > canvas.mercury-space-canvas {
+#${LAYER_ID} > canvas.space-canvas {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -396,11 +396,11 @@ const BACKDROP_CSS = `
   transition: opacity 480ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-#${LAYER_ID} > canvas.mercury-space-canvas[data-ready] {
+#${LAYER_ID} > canvas.space-canvas[data-ready] {
   opacity: 1;
 }
 
-#${LAYER_ID} > .mercury-space-veil {
+#${LAYER_ID} > .space-veil {
   position: absolute;
   inset: 0;
   pointer-events: none;
@@ -416,7 +416,7 @@ const BACKDROP_CSS = `
 }
 
 /* In Light mode, lay a frosted observatory veil over the sky so dark ink maintains >= 7:1 contrast. */
-:root:not(.dark)[${ROOT_ATTR}] #${LAYER_ID} > .mercury-space-veil {
+:root:not(.dark)[${ROOT_ATTR}] #${LAYER_ID} > .space-veil {
   background:
     radial-gradient(ellipse 68% 80% at 52% 50%, rgba(239, 243, 250, 0.92), rgba(232, 238, 249, 0.84)),
     rgba(239, 243, 250, 0.86);
@@ -446,7 +446,7 @@ const BACKDROP_CSS = `
 #${INTRO_ID} > .sp-intro-bottom {
   height: 50%;
   background: #000000;
-  animation: mercury-sp-intro-top 0.72s cubic-bezier(0.75, 0, 0.2, 1) 0.36s both;
+  animation: space-sp-intro-top 0.72s cubic-bezier(0.75, 0, 0.2, 1) 0.36s both;
 }
 
 #${INTRO_ID} > .sp-intro-top {
@@ -455,7 +455,7 @@ const BACKDROP_CSS = `
 
 #${INTRO_ID} > .sp-intro-bottom {
   bottom: 0;
-  animation-name: mercury-sp-intro-bottom;
+  animation-name: space-sp-intro-bottom;
 }
 
 #${INTRO_ID} > .sp-intro-top::after,
@@ -500,7 +500,7 @@ const BACKDROP_CSS = `
   box-shadow:
     0 0 18px 2px color-mix(in srgb, var(--sp-accent, #0000f2) 66%, transparent),
     0 0 60px 8px color-mix(in srgb, var(--sp-accent, #0000f2) 26%, transparent);
-  animation: mercury-sp-intro-line 0.78s cubic-bezier(0.6, 0, 0.2, 1) 0.04s both;
+  animation: space-sp-intro-line 0.78s cubic-bezier(0.6, 0, 0.2, 1) 0.04s both;
 }
 
 /* Beat 2: A local field-wake bloom decompresses behind the parting shutters (inside this pane only;
@@ -512,36 +512,36 @@ const BACKDROP_CSS = `
     color-mix(in srgb, var(--sp-accent, #0000f2) 38%, transparent),
     transparent 70%
   );
-  animation: mercury-sp-intro-bloom 1.05s cubic-bezier(0.2, 0.8, 0.2, 1) 0.36s both;
+  animation: space-sp-intro-bloom 1.05s cubic-bezier(0.2, 0.8, 0.2, 1) 0.36s both;
 }
 
 /* Beat 3: This pane's own UI materializes right after the shutters reveal open space (stays interactive the whole time). */
 :root[${ROOT_ATTR}] [${INTRO_ATTR}] > :not(#${INTRO_ID}) {
-  animation: mercury-sp-intro-ui 0.52s ease-out 0.76s both;
+  animation: space-sp-intro-ui 0.52s ease-out 0.76s both;
 }
 
-@keyframes mercury-sp-intro-line {
+@keyframes space-sp-intro-line {
   0% { opacity: 0; transform: scaleX(0); }
   55% { opacity: 1; transform: scaleX(1); }
   100% { opacity: 0; transform: scaleX(1); }
 }
 
-@keyframes mercury-sp-intro-top {
+@keyframes space-sp-intro-top {
   from { transform: translateY(0); }
   to { transform: translateY(-100%); }
 }
 
-@keyframes mercury-sp-intro-bottom {
+@keyframes space-sp-intro-bottom {
   from { transform: translateY(0); }
   to { transform: translateY(100%); }
 }
 
-@keyframes mercury-sp-intro-bloom {
+@keyframes space-sp-intro-bloom {
   from { opacity: 1; transform: scaleY(1.6) scaleX(1.1); }
   to { opacity: 0; transform: scale(1); }
 }
 
-@keyframes mercury-sp-intro-ui {
+@keyframes space-sp-intro-ui {
   from { opacity: 0; }
   to { opacity: 1; }
 }
@@ -739,10 +739,10 @@ class SpaceBackdropManager {
       layer.setAttribute('aria-hidden', 'true')
 
       const canvas = document.createElement('canvas')
-      canvas.className = 'mercury-space-canvas'
+      canvas.className = 'space-canvas'
 
       const veil = document.createElement('div')
-      veil.className = 'mercury-space-veil'
+      veil.className = 'space-veil'
 
       layer.append(canvas, veil)
       document.body.prepend(layer)

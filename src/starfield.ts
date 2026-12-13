@@ -1,5 +1,5 @@
 /**
- * The Mercury Space Starfield: a 3D sky sphere of stars and galactic-band nebulae,
+ * The Space Starfield: a 3D sky sphere of stars and galactic-band nebulae,
  * a 42-octave procedural fractal deep field that blooms up to 1,000,000,000x zoom,
  * pointer ripples, hover constellations, and shooting stars.
  *
