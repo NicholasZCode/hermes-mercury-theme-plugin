@@ -2846,11 +2846,6 @@ function startBackdropSync(ctx) {
     cleanups.push(ctx.addEventListener(window, "keydown", onWindowKeyDown, true));
   }
   cleanups.push(ctx.setInterval(scheduleSync, 6e5));
-  if ((root.dataset.hermesTheme ?? "").startsWith("mercury")) {
-    ctx.setTimeout(() => {
-      requestTheme2(THEME_NAME);
-    }, 32);
-  }
   syncBackdrop();
   return () => {
     if (rafId && typeof window !== "undefined") {

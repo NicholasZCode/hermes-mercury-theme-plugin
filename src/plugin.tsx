@@ -228,13 +228,6 @@ function startBackdropSync(ctx: PluginContext): () => void {
 
   cleanups.push(ctx.setInterval(scheduleSync, 600_000))
 
-  // Smoothly migrate users who still have the pre-rename `mercury` theme active.
-  if ((root.dataset.hermesTheme ?? '').startsWith('mercury')) {
-    ctx.setTimeout(() => {
-      requestTheme(THEME_NAME)
-    }, 32)
-  }
-
   syncBackdrop()
 
   return () => {

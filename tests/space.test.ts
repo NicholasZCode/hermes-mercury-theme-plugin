@@ -137,7 +137,6 @@ test('theme matching and WCAG contrast floors pass across all 22 Space accents',
   assert.equal(isSpaceThemeName('space-dark'), true)
   assert.equal(isSpaceThemeName('space-light'), true)
   assert.equal(isSpaceThemeName('space-accent-ff8800'), true)
-  assert.equal(isSpaceThemeName('mercury'), false)
   assert.equal(isSpaceThemeName('ultramarine'), false)
   assert.equal(isSpaceThemeName(null), false)
 

@@ -10,7 +10,7 @@
     "build": "esbuild src/plugin.tsx --bundle --format=esm --platform=browser --target=es2022 --jsx=automatic --external:@hermes/plugin-sdk --external:react --external:react/jsx-runtime --legal-comments=none --outfile=desktop/plugin.js",
     "test": "node --import tsx --test tests/space.test.ts",
     "check": "npm run typecheck && npm run build && npm run test",
-    "install:local": "npm run build && node -e \"const fs=require('node:fs'),p=require('node:path'),h=process.env.HERMES_HOME||p.join(process.env.LOCALAPPDATA||p.join(require('node:os').homedir(),'.hermes'),process.env.LOCALAPPDATA?'hermes':''),d=p.join(h,'desktop-plugins','space');for(const old of ['mercury-space','mercury']){const o=p.join(h,'desktop-plugins',old);if(fs.existsSync(o))fs.rmSync(o,{recursive:true,force:true})};fs.mkdirSync(d,{recursive:true});fs.copyFileSync('desktop/plugin.js',p.join(d,'plugin.js'));console.log('Installed to',p.join(d,'plugin.js'));\""
+    "install:local": "npm run build && node -e \"const fs=require('node:fs'),p=require('node:path'),h=process.env.HERMES_HOME||p.join(process.env.LOCALAPPDATA||p.join(require('node:os').homedir(),'.hermes'),process.env.LOCALAPPDATA?'hermes':''),d=p.join(h,'desktop-plugins','space');fs.mkdirSync(d,{recursive:true});fs.copyFileSync('desktop/plugin.js',p.join(d,'plugin.js'));console.log('Installed to',p.join(d,'plugin.js'));\""
   },
   "devDependencies": {
     "@types/node": "^20.17.0",
